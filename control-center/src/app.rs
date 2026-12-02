@@ -6,10 +6,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
-    self, Align, Align2, CornerRadius, Layout, Margin, Rect, RichText, Sense, Stroke, Vec2,
+    self, Align, Align2, CornerRadius, Layout, Margin, Pos2, Rect, RichText, Sense, Stroke, Vec2,
 };
 
 use crate::actions::{self, ActionEvent, ActionResult};
+use crate::archinfo::Probe;
+use crate::github::Github;
 use crate::icons::{self, Icon};
 use crate::model::{GamemodeSettings, Snapshot, UpdateReport};
 use crate::system::{self, DoctorReport, LogMode};
@@ -18,29 +20,33 @@ use crate::ui;
 
 const REFRESH_INTERVAL: Duration = Duration::from_secs(8);
 const LOG_LINES: usize = 400;
-const RAIL_WIDTH: f32 = 236.0;
+const RAIL_WIDTH: f32 = 104.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tab {
     Overview,
-    Performance,
+    Arch,
+    Updates,
     Gaming,
+    Performance,
     Graphics,
     Tuning,
-    Updates,
+    Presets,
     Services,
     Diagnose,
     Logs,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 9] = [
+    pub const ALL: [Tab; 11] = [
         Tab::Overview,
-        Tab::Performance,
+        Tab::Arch,
+        Tab::Updates,
         Tab::Gaming,
+        Tab::Performance,
         Tab::Graphics,
         Tab::Tuning,
-        Tab::Updates,
+        Tab::Presets,
         Tab::Services,
         Tab::Diagnose,
         Tab::Logs,
@@ -49,11 +55,13 @@ impl Tab {
     pub fn title(self) -> &'static str {
         match self {
             Tab::Overview => "Übersicht",
-            Tab::Performance => "Leistung",
+            Tab::Arch => "Arch-Basis",
+            Tab::Updates => "Updates",
             Tab::Gaming => "Gaming",
+            Tab::Performance => "Leistung",
             Tab::Graphics => "Grafik",
             Tab::Tuning => "Feintuning",
-            Tab::Updates => "Updates",
+            Tab::Presets => "Presets",
             Tab::Services => "Dienste",
             Tab::Diagnose => "Diagnose",
             Tab::Logs => "Protokolle",
@@ -63,11 +71,13 @@ impl Tab {
     pub fn subtitle(self) -> &'static str {
         match self {
             Tab::Overview => "Systemstatus, Spielbereitschaft und Schnellaktionen",
-            Tab::Performance => "Leistungsprofile, Tuning und Shader-Cache",
-            Tab::Gaming => "GameMode, MangoHud und Startoptionen",
+            Tab::Arch => "Arch-Basis, Kernel und Paketstand aktualisieren",
+            Tab::Updates => "pacman, GitHub-Systemupdate und ISO-Download",
+            Tab::Gaming => "Steam, GameMode, MangoHud und Startoptionen",
+            Tab::Performance => "Leistungsprofile, CPU, GPU und Shader-Cache",
             Tab::Graphics => "Grafikprozessoren, Treiber und Vulkan",
             Tab::Tuning => "CPU, Kernel, Datenträger und Grafik-Umgebung",
-            Tab::Updates => "System, Flatpak und automatische Aktualisierung",
+            Tab::Presets => "Fertige Setups für Gaming, Kino, Leise und Handheld",
             Tab::Services => "Systemdienste steuern und Autostart setzen",
             Tab::Diagnose => "Systemprüfung mit playforge-doctor",
             Tab::Logs => "Journal des laufenden Boot-Vorgangs",
@@ -78,14 +88,16 @@ impl Tab {
     pub fn index(self) -> &'static str {
         match self {
             Tab::Overview => "01",
-            Tab::Performance => "02",
-            Tab::Gaming => "03",
-            Tab::Graphics => "04",
-            Tab::Tuning => "05",
-            Tab::Updates => "06",
-            Tab::Services => "07",
-            Tab::Diagnose => "08",
-            Tab::Logs => "09",
+            Tab::Arch => "02",
+            Tab::Updates => "03",
+            Tab::Gaming => "04",
+            Tab::Performance => "05",
+            Tab::Graphics => "06",
+            Tab::Tuning => "07",
+            Tab::Presets => "08",
+            Tab::Services => "09",
+            Tab::Diagnose => "10",
+            Tab::Logs => "11",
         }
     }
 
@@ -93,11 +105,13 @@ impl Tab {
     pub fn slug(self) -> &'static str {
         match self {
             Tab::Overview => "OVERVIEW",
-            Tab::Performance => "PERFORMANCE",
+            Tab::Arch => "ARCH-BASIS",
+            Tab::Updates => "UPDATES",
             Tab::Gaming => "GAMING",
+            Tab::Performance => "PERFORMANCE",
             Tab::Graphics => "GRAPHICS",
             Tab::Tuning => "TUNING",
-            Tab::Updates => "UPDATES",
+            Tab::Presets => "PRESETS",
             Tab::Services => "SERVICES",
             Tab::Diagnose => "DIAGNOSE",
             Tab::Logs => "LOGS",
@@ -107,14 +121,33 @@ impl Tab {
     pub fn icon(self) -> Icon {
         match self {
             Tab::Overview => Icon::Dashboard,
-            Tab::Performance => Icon::Gauge,
-            Tab::Gaming => Icon::Gamepad,
-            Tab::Graphics => Icon::Monitor,
-            Tab::Tuning => Icon::Bolt,
+            Tab::Arch => Icon::Cpu,
             Tab::Updates => Icon::Refresh,
-            Tab::Services => Icon::Sliders,
+            Tab::Gaming => Icon::Gamepad,
+            Tab::Performance => Icon::Gauge,
+            Tab::Graphics => Icon::Monitor,
+            Tab::Tuning => Icon::Sliders,
+            Tab::Presets => Icon::Layers,
+            Tab::Services => Icon::Bolt,
             Tab::Diagnose => Icon::Shield,
             Tab::Logs => Icon::Terminal,
+        }
+    }
+
+    /// Kurzform für die schmale Navigationsleiste.
+    pub fn short(self) -> &'static str {
+        match self {
+            Tab::Overview => "START",
+            Tab::Arch => "ARCH",
+            Tab::Updates => "UPDATES",
+            Tab::Gaming => "GAMING",
+            Tab::Performance => "TEMPO",
+            Tab::Graphics => "GRAFIK",
+            Tab::Tuning => "TUNING",
+            Tab::Presets => "PRESETS",
+            Tab::Services => "DIENSTE",
+            Tab::Diagnose => "CHECK",
+            Tab::Logs => "LOGS",
         }
     }
 }
@@ -207,6 +240,9 @@ pub struct ControlCenter {
     refresh_rx: Option<Receiver<Snapshot>>,
     last_refresh: Option<Instant>,
 
+    pub arch: Probe,
+    pub github: Github,
+
     pub doctor: Option<DoctorReport>,
     doctor_rx: Option<Receiver<DoctorReport>>,
     doctor_started: bool,
@@ -240,6 +276,9 @@ pub struct ControlCenter {
     status: Option<StatusMessage>,
 
     pub helper_available: bool,
+
+    pub palette_open: bool,
+    pub palette_query: String,
 }
 
 impl ControlCenter {
@@ -249,6 +288,8 @@ impl ControlCenter {
             snapshot: None,
             refresh_rx: None,
             last_refresh: None,
+            arch: Probe::new(),
+            github: Github::new(),
             doctor: None,
             doctor_rx: None,
             doctor_started: false,
@@ -276,14 +317,15 @@ impl ControlCenter {
             action_label: String::new(),
             status: None,
             helper_available: cfg!(target_os = "linux") && Path::new(actions::HELPER).exists(),
+            palette_open: false,
+            palette_query: String::new(),
         };
         app.schedule_refresh();
+        app.arch.start();
         app
     }
 
-    // -----------------------------------------------------------------
-    // Hintergrundarbeit
-    // -----------------------------------------------------------------
+    // ------------------------------------------------------------- Hintergrund
 
     pub fn schedule_refresh(&mut self) {
         if self.refresh_rx.is_some() {
@@ -302,6 +344,14 @@ impl ControlCenter {
         }
         self.action_label = label.to_string();
         self.action_rx = Some(actions::spawn_helper(args, label.to_string()));
+    }
+
+    /// Wendet ein eingebautes Preset über den Helfer an.
+    pub fn apply_preset(&mut self, id: &str) {
+        self.apply_helper(
+            vec!["preset-apply".to_string(), id.to_string()],
+            "Preset",
+        );
     }
 
     pub fn apply_theme(&mut self) {
@@ -408,6 +458,9 @@ impl ControlCenter {
     }
 
     fn poll(&mut self) {
+        self.arch.poll();
+        self.github.poll();
+
         if let Some(rx) = &self.refresh_rx {
             match rx.try_recv() {
                 Ok(snapshot) => {
@@ -439,6 +492,7 @@ impl ControlCenter {
                     if succeeded {
                         self.drafts_ready = false;
                         self.schedule_refresh();
+                        self.arch.refresh();
                     }
                 }
                 Err(TryRecvError::Disconnected) => {
@@ -485,6 +539,7 @@ impl ControlCenter {
                         self.drafts_ready = false;
                         self.start_update_check();
                         self.schedule_refresh();
+                        self.arch.refresh();
                         break;
                     }
                     Err(TryRecvError::Empty) => break,
@@ -624,45 +679,43 @@ impl ControlCenter {
         self.drafts_ready = true;
     }
 
-    // -----------------------------------------------------------------
-    // Aufbau der Oberfläche
-    // -----------------------------------------------------------------
+    // ------------------------------------------------------------- Oberfläche
 
-    fn sidebar(&mut self, ctx: &egui::Context) {
-        egui::SidePanel::left("navigation")
+    fn rail(&mut self, ctx: &egui::Context) {
+        egui::SidePanel::left("rail")
             .resizable(false)
             .exact_width(RAIL_WIDTH)
             .frame(
                 egui::Frame::new()
                     .fill(theme::INK)
                     .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
-                    .inner_margin(Margin::symmetric(14, 16)),
+                    .inner_margin(Margin::symmetric(10, 14)),
             )
             .show(ctx, |ui| {
                 self.brand(ui);
 
-                ui.add_space(18.0);
+                ui.add_space(16.0);
                 ui::hairline(ui);
-                ui.add_space(14.0);
+                ui.add_space(10.0);
 
                 for tab in Tab::ALL {
                     self.nav_item(ui, tab);
-                    ui.add_space(2.0);
+                    ui.add_space(3.0);
                 }
 
                 ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
-                    ui::mono_label(ui, "V1.0.0 // ASCII BRUTAL", theme::FAINT, 8.5);
-                    ui.add_space(9.0);
+                    ui::mono_label(ui, "RED SECTOR 2.0", theme::FAINT, 8.0);
+                    ui.add_space(8.0);
                     ui::hairline(ui);
-                    ui.add_space(9.0);
+                    ui.add_space(8.0);
                     if let Some(snapshot) = &self.snapshot {
                         let profile = snapshot.tuning.profile_saved.to_lowercase();
                         let (label, color) = if profile.starts_with("perf") {
-                            ("PROFIL · PERFORMANCE", theme::ACCENT)
+                            ("TEMPO", theme::ACCENT)
                         } else if profile.starts_with("reset") {
-                            ("PROFIL · RESET", theme::MUTED)
+                            ("RESET", theme::MUTED)
                         } else {
-                            ("PROFIL · BALANCED", theme::OK)
+                            ("BALANCE", theme::OK)
                         };
                         ui::badge(ui, label, color);
                     }
@@ -674,32 +727,33 @@ impl ControlCenter {
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(Vec2::splat(30.0), Sense::hover());
             let painter = ui.painter();
-            painter.rect_filled(rect, CornerRadius::ZERO, theme::INK);
+            let radius = CornerRadius::same(theme::INNER_RADIUS);
+            painter.rect_filled(rect, radius, theme::alpha(theme::ACCENT, 28));
             painter.rect_stroke(
                 rect,
-                CornerRadius::ZERO,
-                Stroke::new(1.0_f32, theme::TEXT),
+                radius,
+                Stroke::new(1.0_f32, theme::ACCENT),
                 egui::StrokeKind::Inside,
             );
             let c = rect.center();
             let apex = c + Vec2::new(0.0, -7.0);
-            for leg in [-8.0_f32, 8.0] {
+            for leg in [-7.0_f32, 7.0] {
                 painter.line_segment(
                     [apex, c + Vec2::new(leg, 6.0)],
                     Stroke::new(2.0_f32, theme::ACCENT),
                 );
             }
             painter.rect_filled(
-                Rect::from_center_size(c + Vec2::new(0.0, 9.0), Vec2::new(5.0, 5.0)),
-                CornerRadius::ZERO,
+                Rect::from_center_size(c + Vec2::new(0.0, 8.0), Vec2::new(4.0, 4.0)),
+                CornerRadius::same(1),
                 theme::TEXT,
             );
 
-            ui.add_space(4.0);
+            ui.add_space(2.0);
             ui.vertical(|ui| {
                 ui.label(
                     RichText::new("PLAYFORGE")
-                        .font(theme::mono(10.5))
+                        .font(theme::mono(9.5))
                         .color(theme::TEXT),
                 );
                 ui.label(
@@ -713,42 +767,52 @@ impl ControlCenter {
 
     fn nav_item(&mut self, ui: &mut egui::Ui, tab: Tab) {
         let selected = self.tab == tab;
-        let height = 34.0;
+        let height = 46.0;
         let (rect, response) =
             ui.allocate_exact_size(Vec2::new(ui.available_width(), height), Sense::click());
         let painter = ui.painter();
+        let radius = CornerRadius::same(theme::INNER_RADIUS);
 
         if selected {
-            painter.rect_filled(rect, CornerRadius::ZERO, theme::ACCENT);
+            painter.rect_filled(rect, radius, theme::alpha(theme::ACCENT, 20));
+            let bar = Rect::from_min_size(
+                rect.left_top() + Vec2::new(1.0, 9.0),
+                Vec2::new(2.0, height - 18.0),
+            );
+            painter.rect_filled(bar, CornerRadius::same(1), theme::ACCENT);
         } else if response.hovered() {
-            painter.rect_filled(rect, CornerRadius::ZERO, theme::alpha(theme::TEXT, 10));
+            painter.rect_filled(rect, radius, theme::RAISED);
         }
 
-        painter.text(
-            rect.left_center() + Vec2::new(12.0, 0.0),
-            Align2::LEFT_CENTER,
-            tab.index(),
-            theme::mono(8.5),
-            if selected { theme::INK } else { theme::FAINT },
-        );
-
-        let icon_rect = Rect::from_min_size(
-            rect.left_center() + Vec2::new(34.0, -8.0),
+        let icon_rect = Rect::from_center_size(
+            Pos2::new(rect.left() + 26.0, rect.center().y - 6.0),
             Vec2::splat(16.0),
         );
         icons::paint(
             painter,
             icon_rect,
             tab.icon(),
-            if selected { theme::INK } else { theme::MUTED },
+            if selected { theme::ACCENT } else { theme::MUTED },
         );
 
         painter.text(
-            rect.left_center() + Vec2::new(58.0, 0.0),
+            Pos2::new(rect.left() + 12.0, rect.center().y + 11.0),
             Align2::LEFT_CENTER,
-            tab.title().to_uppercase(),
-            theme::mono(10.5),
-            if selected { theme::INK } else { theme::MUTED },
+            tab.short(),
+            theme::mono(8.0),
+            if selected { theme::TEXT } else { theme::FAINT },
+        );
+
+        painter.text(
+            rect.right_top() + Vec2::new(-7.0, 7.0),
+            Align2::RIGHT_TOP,
+            tab.index(),
+            theme::mono(7.5),
+            if selected {
+                theme::ACCENT
+            } else {
+                theme::alpha(theme::FAINT, 140)
+            },
         );
 
         if response.hovered() {
@@ -759,18 +823,123 @@ impl ControlCenter {
         }
     }
 
+    fn topbar(&mut self, ctx: &egui::Context) {
+        let mut refresh_now = false;
+        let refreshing = self.refresh_rx.is_some();
+        let pending = self.action_pending();
+        let kernel = self
+            .snapshot
+            .as_ref()
+            .map(|s| s.os.kernel.clone())
+            .unwrap_or_else(|| "—".to_string());
+        let ram = self
+            .snapshot
+            .as_ref()
+            .map(|s| {
+                format!(
+                    "{} / {}",
+                    crate::model::fmt_kb(s.mem.used_kb()),
+                    crate::model::fmt_kb(s.mem.total_kb)
+                )
+            })
+            .unwrap_or_else(|| "—".to_string());
+        let ram_fraction = self
+            .snapshot
+            .as_ref()
+            .map(|s| s.mem.ram_fraction())
+            .unwrap_or(0.0);
+        let temp = self
+            .snapshot
+            .as_ref()
+            .map(|s| s.cpu.temp_text())
+            .unwrap_or_else(|| "—".to_string());
+        let updates = self
+            .snapshot
+            .as_ref()
+            .map(|s| s.packages.updates.unwrap_or(0))
+            .unwrap_or(0);
+        let installed = self
+            .github
+            .installed
+            .clone()
+            .or_else(|| {
+                self.snapshot
+                    .as_ref()
+                    .and_then(|s| s.system_update.installed.clone())
+            })
+            .unwrap_or_else(|| "—".to_string());
+
+        egui::TopBottomPanel::top("topbar")
+            .exact_height(48.0)
+            .frame(
+                egui::Frame::new()
+                    .fill(theme::INK)
+                    .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
+                    .inner_margin(Margin::symmetric(16, 8)),
+            )
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui::kicker(
+                        ui,
+                        &format!("PLAYFORGE {} · {}", installed, kernel),
+                    );
+
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui::icon_button(ui, Icon::Refresh, "", theme::ACCENT)
+                            .on_hover_text("Systemdaten neu einlesen")
+                            .clicked()
+                        {
+                            refresh_now = true;
+                        }
+                        if refreshing || pending {
+                            ui.spinner();
+                        }
+                        if updates > 0 {
+                            ui::badge(ui, &format!("{updates} Updates"), theme::ACCENT);
+                        } else {
+                            ui::badge(ui, "System aktuell", theme::OK);
+                        }
+                        ui.label(
+                            RichText::new(format!("CPU {temp}"))
+                                .font(theme::mono(9.5))
+                                .color(theme::MUTED),
+                        );
+                        ui.label(
+                            RichText::new(format!("RAM {ram}"))
+                                .font(theme::mono(9.5))
+                                .color(theme::MUTED),
+                        );
+                        let (rect, _) =
+                            ui.allocate_exact_size(Vec2::new(46.0, 4.0), Sense::hover());
+                        let painter = ui.painter();
+                        painter.rect_filled(rect, CornerRadius::same(2), theme::WELL);
+                        let fill = Rect::from_min_size(
+                            rect.min,
+                            Vec2::new(rect.width() * ram_fraction.clamp(0.0, 1.0), rect.height()),
+                        );
+                        painter.rect_filled(fill, CornerRadius::same(2), theme::ACCENT);
+                        ui::badge(ui, "STRG K", theme::FAINT);
+                    });
+                });
+            });
+
+        if refresh_now {
+            self.schedule_refresh();
+        }
+    }
+
     fn status_bar(&mut self, ctx: &egui::Context) {
         let status = self.status.clone();
         let pending = self.action_pending();
         let label = self.action_label.clone();
 
         egui::TopBottomPanel::bottom("status")
-            .exact_height(32.0)
+            .exact_height(30.0)
             .frame(
                 egui::Frame::new()
                     .fill(theme::INK)
                     .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
-                    .inner_margin(Margin::symmetric(18, 6)),
+                    .inner_margin(Margin::symmetric(16, 5)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
@@ -782,8 +951,9 @@ impl ControlCenter {
                             "Systemdaten werden alle 8 Sekunden neu eingelesen.".to_string(),
                         ),
                     };
-                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(7.0), Sense::hover());
-                    ui.painter().rect_filled(rect, CornerRadius::ZERO, color);
+                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(6.0), Sense::hover());
+                    ui.painter()
+                        .rect_filled(rect, CornerRadius::same(3), color);
                     ui.label(
                         RichText::new(text)
                             .font(theme::mono(9.5))
@@ -810,13 +980,129 @@ impl ControlCenter {
             });
     }
 
+    fn palette(&mut self, ctx: &egui::Context) {
+        if !self.palette_open {
+            return;
+        }
+        let mut chosen: Option<PaletteItem> = None;
+        let mut close = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+
+        egui::Window::new("befehlspalette")
+            .id(egui::Id::new("palette"))
+            .title_bar(false)
+            .resizable(false)
+            .collapsible(false)
+            .anchor(Align2::CENTER_TOP, Vec2::new(0.0, 92.0))
+            .frame(
+                egui::Frame::new()
+                    .fill(theme::PANEL)
+                    .stroke(Stroke::new(1.0_f32, theme::HAIRLINE_STRONG))
+                    .corner_radius(CornerRadius::same(theme::CARD_RADIUS))
+                    .inner_margin(Margin::same(14)),
+            )
+            .show(ctx, |ui| {
+                ui.set_width(520.0);
+                ui.horizontal(|ui| {
+                    ui::mono_label(ui, "BEFEHLSPALETTE", theme::ACCENT, 9.5);
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui::mono_label(ui, "ESC ZUM SCHLIESSEN", theme::FAINT, 8.5);
+                    });
+                });
+                ui.add_space(6.0);
+                let response = ui.add(
+                    egui::TextEdit::singleline(&mut self.palette_query)
+                        .hint_text("Tab, Preset oder Aktion suchen …")
+                        .desired_width(f32::INFINITY)
+                        .font(theme::mono(12.5)),
+                );
+                if !response.has_focus() {
+                    response.request_focus();
+                }
+                ui.add_space(10.0);
+
+                let query = self.palette_query.to_lowercase();
+                let mut rows: Vec<(String, PaletteItem)> = Vec::new();
+                for tab in Tab::ALL {
+                    rows.push((
+                        format!("{}   {}", tab.index(), tab.title()),
+                        PaletteItem::Tab(tab),
+                    ));
+                }
+                for preset in crate::presets::ALL.iter() {
+                    rows.push((
+                        format!("PRESET · {}", preset.name),
+                        PaletteItem::Preset(preset.id),
+                    ));
+                }
+                rows.push((
+                    "AKTION · System aktualisieren".to_string(),
+                    PaletteItem::Action("update"),
+                ));
+                rows.push((
+                    "AKTION · GitHub-Updates laden".to_string(),
+                    PaletteItem::Action("github"),
+                ));
+                rows.push((
+                    "AKTION · Theme neu anwenden".to_string(),
+                    PaletteItem::Action("theme"),
+                ));
+
+                let mut shown = 0;
+                for (label, item) in rows {
+                    if shown >= 9 {
+                        break;
+                    }
+                    if !query.is_empty() && !label.to_lowercase().contains(&query) {
+                        continue;
+                    }
+                    shown += 1;
+                    let button = ui.add(
+                        egui::Button::new(
+                            RichText::new(label)
+                                .font(theme::mono(11.0))
+                                .color(theme::TEXT),
+                        )
+                        .fill(theme::GLASS)
+                        .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
+                        .corner_radius(CornerRadius::same(theme::BUTTON_RADIUS))
+                        .min_size(Vec2::new(ui.available_width(), 30.0)),
+                    );
+                    if button.clicked() {
+                        chosen = Some(item);
+                    }
+                }
+                if shown == 0 {
+                    ui::hint(ui, "Kein Treffer.");
+                }
+            });
+
+        if let Some(item) = chosen {
+            match item {
+                PaletteItem::Tab(tab) => self.tab = tab,
+                PaletteItem::Preset(id) => self.apply_preset(id),
+                PaletteItem::Action("update") => {
+                    self.tab = Tab::Updates;
+                    self.start_update();
+                }
+                PaletteItem::Action("github") => {
+                    self.tab = Tab::Updates;
+                    self.github.start_fetch();
+                }
+                PaletteItem::Action(_) => self.apply_theme(),
+            }
+            close = true;
+        }
+
+        if close {
+            self.palette_open = false;
+            self.palette_query.clear();
+        }
+    }
+
     fn content(&mut self, ui: &mut egui::Ui) {
         match self.tab {
             Tab::Overview => ui::overview::show(self, ui),
-            Tab::Performance => ui::performance::show(self, ui),
-            Tab::Gaming => ui::gaming::show(self, ui),
-            Tab::Graphics => ui::graphics::show(self, ui),
-            Tab::Tuning => ui::tuning::show(self, ui),
+            Tab::Arch => ui::arch::show(self, ui),
             Tab::Updates => {
                 if !self.update_attempted
                     && self.update_report.is_none()
@@ -826,6 +1112,11 @@ impl ControlCenter {
                 }
                 ui::updates::show(self, ui);
             }
+            Tab::Gaming => ui::gaming::show(self, ui),
+            Tab::Performance => ui::performance::show(self, ui),
+            Tab::Graphics => ui::graphics::show(self, ui),
+            Tab::Tuning => ui::tuning::show(self, ui),
+            Tab::Presets => ui::presets::show(self, ui),
             Tab::Services => ui::services::show(self, ui),
             Tab::Diagnose => {
                 if !self.doctor_started && self.doctor_rx.is_none() {
@@ -846,23 +1137,19 @@ impl ControlCenter {
         let tab = self.tab;
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(theme::INK).inner_margin(Margin {
-                left: 24,
+                left: 22,
                 right: 18,
-                top: 18,
-                bottom: 12,
+                top: 16,
+                bottom: 10,
             }))
             .show(ctx, |ui| {
-                let mut refresh_now = false;
-                let refreshing = self.refresh_rx.is_some();
-                let last_refresh = self.last_refresh;
-
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        ui::kicker(ui, &format!("PLAYFORGE :: {} / {}", tab.index(), tab.slug()));
-                        ui.add_space(4.0);
+                        ui::kicker(ui, &format!("{} / {}", tab.index(), tab.slug()));
+                        ui.add_space(3.0);
                         ui.label(
                             RichText::new(tab.title().to_uppercase())
-                                .font(theme::display(28.0))
+                                .font(theme::display(27.0))
                                 .color(theme::TEXT),
                         );
                         ui.add_space(1.0);
@@ -874,16 +1161,12 @@ impl ControlCenter {
                     });
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui::icon_button(ui, Icon::Refresh, "Neu einlesen", theme::ACCENT)
-                            .clicked()
-                        {
-                            refresh_now = true;
+                        if ui::ghost(ui, "Befehl").clicked() {
+                            self.palette_open = true;
                         }
-                        if refreshing {
-                            ui.spinner();
-                        } else if let Some(last) = last_refresh {
+                        if let Some(last) = self.last_refresh {
                             ui.label(
-                                RichText::new(format!("VOR {:.0} S", last.elapsed().as_secs_f32()))
+                                RichText::new(format!("AKTUALISIERT VOR {:.0} S", last.elapsed().as_secs_f32()))
                                     .font(theme::mono(9.0))
                                     .color(theme::FAINT),
                             );
@@ -891,13 +1174,9 @@ impl ControlCenter {
                     });
                 });
 
-                if refresh_now {
-                    self.schedule_refresh();
-                }
-
-                ui.add_space(14.0);
+                ui.add_space(12.0);
                 ui::hairline(ui);
-                ui.add_space(14.0);
+                ui.add_space(12.0);
 
                 egui::ScrollArea::vertical()
                     .id_salt("page-content")
@@ -905,15 +1184,28 @@ impl ControlCenter {
                     .show(ui, |ui| {
                         ui.add_space(2.0);
                         self.content(ui);
-                        ui.add_space(16.0);
+                        ui.add_space(18.0);
                     });
             });
     }
 }
 
+/// Ein Eintrag der Befehlspalette.
+#[derive(Clone, Copy)]
+enum PaletteItem {
+    Tab(Tab),
+    Preset(&'static str),
+    Action(&'static str),
+}
+
 impl eframe::App for ControlCenter {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll();
+
+        if ctx.input(|i| i.key_pressed(egui::Key::K) && i.modifiers.command) {
+            self.palette_open = !self.palette_open;
+            self.palette_query.clear();
+        }
 
         let due = self
             .last_refresh
@@ -923,9 +1215,11 @@ impl eframe::App for ControlCenter {
             self.schedule_refresh();
         }
 
-        self.sidebar(ctx);
+        self.rail(ctx);
+        self.topbar(ctx);
         self.status_bar(ctx);
         self.central(ctx);
+        self.palette(ctx);
 
         if self.refresh_rx.is_some()
             || self.action_rx.is_some()
@@ -933,6 +1227,8 @@ impl eframe::App for ControlCenter {
             || self.logs_rx.is_some()
             || self.update_rx.is_some()
             || self.update_check_rx.is_some()
+            || self.github.busy()
+            || self.palette_open
         {
             ctx.request_repaint_after(Duration::from_millis(120));
         } else {

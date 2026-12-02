@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playforge Control Center — Red Sector</title>
+<style>
+@font-face{font-family:"Geist";src:url("Geist-Variable.ttf") format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("GeistMono-Variable.ttf") format("truetype");font-weight:100 900;font-display:swap}
+
+:root{
+  --ink:#050506; --panel:#0b0b0d; --raised:#141417; --well:#08080a;
+  --line:#24242a; --line2:#3a3a42; --ring:#4a4a54; --glass:#101013;
+  --text:#f4f3ef; --muted:#a0a0a8; --faint:#6a6a74;
+  --red:#ff2b2b; --red-deep:#9e1010; --ok:#2fe08b; --warn:#ffc33d; --info:#8fa3b8;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r-card:6px; --r-in:4px; --r-btn:3px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--ink); color:var(--text); font-family:var(--sans);
+  font-size:13.5px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  display:grid; grid-template-columns:104px minmax(0,1fr);
+}
+::selection{background:rgba(255,43,43,.35)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--well)}
+::-webkit-scrollbar-thumb{background:var(--line2)}
+
+/* ---------------------------------------------------------------- Rail */
+.rail{
+  border-right:1px solid var(--line); padding:14px 10px; display:flex;
+  flex-direction:column; gap:16px; min-height:100vh; background:var(--ink);
+}
+.brand{display:flex; align-items:center; gap:8px}
+.brand svg{width:30px;height:30px;flex:none}
+.brand b{font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.04em}
+.brand span{display:block;font-family:var(--mono);font-size:8px;color:var(--red);letter-spacing:.06em}
+.rail hr{border:0;border-top:1px solid var(--line);margin:0}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav button{
+  position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+  padding:7px 8px 7px 10px; height:46px; border:0; border-radius:var(--r-in);
+  background:transparent; color:var(--faint); font-family:var(--mono); font-size:8px;
+  letter-spacing:.06em; text-transform:uppercase; cursor:pointer; text-align:left;
+}
+.nav button .ico{font-size:14px;line-height:1;color:var(--muted)}
+.nav button .num{position:absolute;top:6px;right:7px;font-size:7.5px;color:rgba(106,106,116,.55)}
+.nav button:hover{background:var(--raised);color:var(--text)}
+.nav button:hover .ico{color:var(--text)}
+.nav button[aria-current="page"]{background:rgba(255,43,43,.13);color:var(--text)}
+.nav button[aria-current="page"] .ico{color:var(--red)}
+.nav button[aria-current="page"] .num{color:var(--red)}
+.nav button[aria-current="page"]::before{
+  content:""; position:absolute; left:1px; top:9px; bottom:9px; width:2px;
+  background:var(--red); border-radius:1px;
+}
+.nav button[disabled]{opacity:.42;cursor:not-allowed}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.rail-foot .badge{width:100%;justify-content:center;font-size:8px;padding:0 4px;overflow:hidden}
+.rail-foot .ver{font-family:var(--mono);font-size:8px;color:var(--faint);letter-spacing:.04em;white-space:nowrap}
+
+/* ---------------------------------------------------------------- Rahmen */
+.main{display:grid;grid-template-rows:48px minmax(0,1fr) 30px;min-height:100vh;min-width:0}
+.topbar,.status{display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--ink)}
+.status{border-bottom:0;border-top:1px solid var(--line);padding:0 16px}
+.page{overflow:auto;padding:16px 20px 20px}
+
+/* ---------------------------------------------------------------- Text */
+.kicker{font-family:var(--mono);font-size:9px;letter-spacing:.09em;color:var(--faint);text-transform:uppercase}
+.h1{font-family:var(--mono);font-size:27px;font-weight:500;letter-spacing:.01em;margin:2px 0 1px;text-transform:uppercase}
+.sub{font-size:12px;color:var(--muted);margin:0}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.faint{color:var(--faint)}
+
+/* ---------------------------------------------------------------- Karten */
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);padding:14px 16px}
+.card::after{
+  content:""; position:absolute; inset:-1px; pointer-events:none; border-radius:var(--r-card);
+  background:
+    linear-gradient(var(--ring),var(--ring)) left 0 top 0/6px 1px no-repeat,
+    linear-gradient(var(--ring),var(--ring)) left 0 top 0/1px 6px no-repeat,
+    linear-gradient(var(--ring),var(--ring)) right 0 top 0/6px 1px no-repeat,
+    linear-gradient(var(--ring),var(--ring)) right 0 top 0/1px 6px no-repeat,
+    linear-gradient(var(--ring),var(--ring)) left 0 bottom 0/6px 1px no-repeat,
+    linear-gradient(var(--ring),var(--ring)) left 0 bottom 0/1px 6px no-repeat,
+    linear-gradient(var(--ring),var(--ring)) right 0 bottom 0/6px 1px no-repeat,
+    linear-gradient(var(--ring),var(--ring)) right 0 bottom 0/1px 6px no-repeat;
+}
+.card-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.card-head .mark{width:3px;height:14px;border-radius:2px;background:var(--red);flex:none}
+.card-head h2{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.05em;margin:0;text-transform:uppercase}
+.card-head .meta{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--faint);text-transform:uppercase}
+.grid{display:grid;gap:10px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g2-wide{grid-template-columns:1.3fr 1fr}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stack{display:grid;gap:10px}
+
+/* ---------------------------------------------------------------- Kennzahl */
+.metric .label{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9px;letter-spacing:.07em;color:var(--muted);text-transform:uppercase}
+.metric .dot{width:5px;height:5px;border-radius:1px;background:var(--red);flex:none}
+.metric .value{font-family:var(--mono);font-size:24px;line-height:1.15;margin:9px 0 2px;letter-spacing:-.01em}
+.metric .note{font-family:var(--mono);font-size:9.5px;color:var(--faint)}
+
+/* ---------------------------------------------------------------- Zeilen */
+.kv{display:grid;grid-template-columns:150px 1fr;gap:2px 10px;align-items:baseline}
+.kv dt{font-family:var(--mono);font-size:10px;color:var(--faint)}
+.kv dd{margin:0;font-size:12.5px}
+
+/* ---------------------------------------------------------------- Marken */
+.badge{display:inline-flex;align-items:center;gap:6px;height:19px;padding:0 7px;border-radius:var(--r-in);border:1px solid rgba(255,43,43,.45);background:rgba(255,43,43,.1);color:var(--red);font-family:var(--mono);font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.badge.ok{border-color:rgba(47,224,139,.4);background:rgba(47,224,139,.09);color:var(--ok)}
+.badge.warn{border-color:rgba(255,195,61,.4);background:rgba(255,195,61,.09);color:var(--warn)}
+.badge.info{border-color:rgba(143,163,184,.4);background:rgba(143,163,184,.09);color:var(--info)}
+.badge.gray{border-color:var(--line2);background:var(--glass);color:var(--faint)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:5px 9px;border-radius:var(--r-in);border:1px solid var(--line2);background:var(--glass);font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text)}
+.chip::before{content:"";width:5px;height:5px;background:var(--red);border-radius:1px}
+.chip.off{border-color:var(--line);color:var(--muted)}
+.chip.off::before{background:transparent;border:1px solid var(--faint)}
+
+/* ---------------------------------------------------------------- Knöpfe */
+.btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;border-radius:var(--r-btn);border:1px solid var(--red);background:var(--red);color:#0a0a0b;font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+.btn:hover{background:#ff4444}
+.btn.ghost{background:var(--raised);border-color:var(--line2);color:var(--text)}
+.btn.ghost:hover{border-color:var(--red);color:var(--text)}
+.btn.tiny{height:24px;padding:0 10px;font-size:9.5px}
+.btn[disabled]{background:var(--raised);border-color:var(--line);color:var(--faint);cursor:not-allowed}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spread{display:flex;align-items:center;gap:10px}
+.spread .right{margin-left:auto}
+
+/* ---------------------------------------------------------------- Balken */
+.meter{height:6px;border-radius:3px;background:var(--well);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;border-radius:3px;background:var(--red)}
+.seg{height:9px;margin-top:4px;background:
+  repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 8px)}
+.seg i{display:block;height:9px;background:repeating-linear-gradient(90deg,var(--red) 0 6px,transparent 6px 8px);border-radius:2px}
+.meter-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted)}
+
+/* ---------------------------------------------------------------- Kacheln */
+.tile{border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);padding:12px 13px;cursor:pointer;transition:border-color .12s,background .12s}
+.tile:hover{border-color:rgba(255,43,43,.5);background:#101013}
+.tile .t-head{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase}
+.tile .t-head .ico{color:var(--red);font-size:14px}
+.tile p{margin:5px 0 0;font-size:11px;color:var(--muted)}
+
+/* ---------------------------------------------------------------- Presets */
+.preset{border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);padding:14px}
+.preset.active{border-color:var(--red);background:rgba(255,43,43,.07)}
+.preset h3{font-family:var(--mono);font-size:18px;font-weight:500;letter-spacing:.01em;margin:0;text-transform:uppercase}
+.preset .desc{font-size:11px;color:var(--muted);margin:5px 0 10px;min-height:30px}
+.preset hr{border:0;border-top:1px solid var(--line);margin:0 0 8px}
+.diff{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:9.5px;padding:2px 0}
+.diff b{font-weight:500;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.preset .foot{display:flex;align-items:center;gap:10px;margin-top:12px}
+
+/* ---------------------------------------------------------------- Formular */
+.check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text);margin:6px 0}
+.check span.box{width:14px;height:14px;border:1px solid var(--line2);border-radius:3px;background:var(--well);display:grid;place-items:center;font-size:9px;color:var(--red)}
+.code{border:1px solid var(--line);border-radius:var(--r-in);background:var(--well);overflow:hidden}
+.code .code-head{display:flex;justify-content:space-between;padding:6px 11px;background:var(--panel);border-bottom:1px solid var(--line);font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:.07em;text-transform:uppercase}
+.code pre{margin:0;padding:9px 11px;font-family:var(--mono);font-size:10.5px;color:var(--muted);line-height:1.6;overflow:auto;max-height:170px}
+.notice{display:flex;gap:9px;padding:10px 13px;border-radius:var(--r-in);border:1px solid rgba(255,43,43,.35);background:rgba(255,43,43,.07);font-size:12px}
+.notice .n-ico{color:var(--red);font-size:13px;line-height:1.3}
+.notice.ok{border-color:rgba(47,224,139,.3);background:rgba(47,224,139,.06)}
+.notice.ok .n-ico{color:var(--ok)}
+.notice.warn{border-color:rgba(255,195,61,.32);background:rgba(255,195,61,.06)}
+.notice.warn .n-ico{color:var(--warn)}
+
+/* ---------------------------------------------------------------- Status */
+.status{font-family:var(--mono);font-size:9.5px;color:var(--muted)}
+.status .dot{width:6px;height:6px;border-radius:3px;background:var(--red)}
+.status .right{margin-left:auto;color:var(--faint);letter-spacing:.05em}
+.topbar .kicker{flex:none}
+.topbar .right{margin-left:auto;display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:9.5px;color:var(--muted)}
+.topbar .ram{width:46px}
+.page-head{display:flex;align-items:flex-end;gap:14px;margin-bottom:12px}
+.page-head .actions{margin-left:auto;display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:9px;color:var(--faint)}
+.page hr{border:0;border-top:1px solid var(--line);margin:0 0 12px}
+.hint{font-size:12px;color:var(--muted);margin:0 0 10px}
+.mono-note{font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--faint);text-transform:uppercase}
+footer.pv{margin-top:14px;font-family:var(--mono);font-size:8.5px;color:var(--faint);letter-spacing:.05em}
+
+@media (max-width:980px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr 1fr}.g2,.g2-wide{grid-template-columns:1fr}}
+@media (max-width:720px){body{grid-template-columns:64px 1fr}.nav button span.lbl{display:none}.nav button{height:40px;align-items:center}.brand b{display:none}.g3,.g4{grid-template-columns:1fr}.page{padding:12px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-grid" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="2.5" width="4.6" height="4.6"/><rect x="8.9" y="2.5" width="4.6" height="4.6"/><rect x="2.5" y="8.9" width="4.6" height="4.6"/><rect x="8.9" y="8.9" width="4.6" height="4.6"/></g></symbol>
+<symbol id="i-layers" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2 2.5 5 8 8l5.5-3z"/><path d="M2.5 8 8 11l5.5-3"/><path d="M2.5 11 8 14l5.5-3"/></g></symbol>
+<symbol id="i-download" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v8"/><path d="M4.8 7.2 8 10.4l3.2-3.2"/><path d="M2.5 13.5h11"/></g></symbol>
+<symbol id="i-gamepad" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.8" y="4.6" width="12.4" height="7.2" rx="2.4"/><path d="M5 6.9v2.6M3.7 8.2h2.6"/><circle cx="10.6" cy="7.6" r=".8"/><circle cx="12" cy="9.4" r=".8"/></g></symbol>
+<symbol id="i-gauge" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.4 11.4a6 6 0 1 1 11.2 0"/><path d="M8 10.6 10.8 6"/></g></symbol>
+<symbol id="i-monitor" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.8" width="12" height="8" rx="1"/><path d="M6 13.4h4M8 10.8v2.6"/></g></symbol>
+<symbol id="i-sliders" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="6" cy="4.5" r="1.5"/><circle cx="10.5" cy="8" r="1.5"/><circle cx="5" cy="11.5" r="1.5"/></g></symbol>
+<symbol id="i-spark" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.2 9.5 6.5 13.8 8 9.5 9.5 8 13.8 6.5 9.5 2.2 8 6.5 6.5z"/></g></symbol>
+<symbol id="i-server" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.4" y="2.6" width="11.2" height="4.6" rx="1"/><rect x="2.4" y="8.8" width="11.2" height="4.6" rx="1"/><path d="M4.8 4.9h1M4.8 11.1h1"/></g></symbol>
+<symbol id="i-pulse" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.8 8h3l1.6-3.4L9 11.4l1.6-3.4h3.6"/></g></symbol>
+<symbol id="i-scroll" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="2.4" width="10" height="11.2" rx="1"/><path d="M5.4 5.6h5.2M5.4 8h5.2M5.4 10.4h3.2"/></g></symbol>
+</defs></svg>
+
+<aside class="rail">
+  <div class="brand">
+    <svg viewBox="0 0 16 16" aria-hidden="true" style="color:var(--red)"><use href="#i-layers"/></svg>
+    <div><b>PLAYFORGE</b><span>CONTROL</span></div>
+  </div>
+  <hr>
+  <nav class="nav" aria-label="Bereiche">
+    <button data-screen="overview" aria-current="page"><span class="num">01</span><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-grid"/></svg><span class="lbl">Start</span></button>
+    <button data-screen="arch"><span class="num">02</span><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-layers"/></svg><span class="lbl">Arch</span></button>
+    <button disabled title="nicht in dieser Vorschau"><span class="num">03</span><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Updates</span></button>
+    <button disabled title="nicht in dieser Vorschau"><span class="num">04</span><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-gamepad"/></svg><span class="lbl">Gaming</span></button>
+    <button disabled title="nicht in dieser Vorschau"><span class="num">05</span><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-gauge"/></svg><span class="lbl">Tempo</span></button>
+    <button disabled title="nicht in dieser Vorschau"><span class="num">06</span><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-monitor"/></svg><span class="lbl">Grafik</span></button>
+    <button disabled title="nicht in dieser Vorschau"><span class="num">07</span><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-sliders"/></svg><span class="lbl">Tuning</span></button>
+    <button data-screen="presets"><span class="num">08</span><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-spark"/></svg><span class="lbl">Presets</span></button>
+    <button disabled title="nicht in dieser Vorschau"><span class="num">09</span><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-server"/></svg><span class="lbl">Dienste</span></button>
+    <button disabled title="nicht in dieser Vorschau"><span class="num">10</span><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-pulse"/></svg><span class="lbl">Check</span></button>
+    <button disabled title="nicht in dieser Vorschau"><span class="num">11</span><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-scroll"/></svg><span class="lbl">Logs</span></button>
+  </nav>
+  <div class="rail-foot">
+    <span class="badge gray">balanced</span>
+    <span class="ver">1.0.0 · 20261120</span>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <span class="kicker">20261120 · linux 6.16.1-zen1</span>
+    <div class="right">
+      <span>cpu 52 °c</span>
+      <span style="display:flex;align-items:center;gap:6px">ram <span class="ram"><span class="meter" style="margin:0;height:5px"><i style="width:29%"></i></span></span> 9.2/31.4 g</span>
+      <span class="badge">7 updates</span>
+      <span class="badge gray">strg k</span>
+    </div>
+  </header>
+
+  <!-- ------------------------------------------------------------ Übersicht -->
+  <section class="page" id="overview">
+    <div class="page-head">
+      <div>
+        <div class="kicker">Bereich 01 · Übersicht</div>
+        <h1 class="h1">Systemlage</h1>
+        <p class="sub">Playforge 20261120 auf Arch Linux · Desktop-Sitzung Wayland</p>
+      </div>
+      <div class="actions"><span>vor 3 s aktualisiert</span><button class="btn ghost tiny">Neu prüfen</button><button class="btn tiny">Systemcheck</button></div>
+    </div>
+    <hr>
+    <div class="grid g4">
+      <div class="card metric"><div class="label"><span class="dot"></span>Prozessor</div><div class="value">4.1 GHz</div><div class="note">52 °C · schedutil · 16 Threads</div></div>
+      <div class="card metric"><div class="label"><span class="dot"></span>Arbeitsspeicher</div><div class="value">9.2 GiB</div><div class="note">von 31.4 GiB · zram 8 GiB</div><div class="meter"><i style="width:29%"></i></div></div>
+      <div class="card metric"><div class="label"><span class="dot"></span>Grafik</div><div class="value">RX 7800 XT</div><div class="note">amdgpu · Mesa 25.2.1 · VRR bereit</div></div>
+      <div class="card metric"><div class="label"><span class="dot"></span>Paketupdates</div><div class="value">7</div><div class="note">3 sicherheitsrelevant · Kernel verfügbar</div></div>
+    </div>
+
+    <div class="grid g2-wide" style="margin-top:10px">
+      <div class="card">
+        <div class="card-head"><span class="mark"></span><h2>Spielbereitschaft</h2><span class="meta">8 von 8 bereit</span></div>
+        <div class="row" style="gap:6px">
+          <span class="chip">Steam</span><span class="chip">GameMode</span><span class="chip">MangoHud</span><span class="chip">Gamescope</span>
+          <span class="chip">Lutris</span><span class="chip">Wine 10.12</span><span class="chip">Goverlay</span><span class="chip">LACT</span>
+        </div>
+        <div style="margin-top:12px;display:grid;gap:6px">
+          <div class="spread"><span class="mono-note">Steam-Bibliothek</span><span class="right mono" style="font-size:11.5px">214 Spiele · Proton 9.0-4 · Shader-Cache 1.8 GiB</span></div>
+          <div class="spread"><span class="mono-note">Treiber</span><span class="right mono" style="font-size:11.5px">mesa 25.2.1 · vulkan-radeon · lib32 aktiv</span></div>
+        </div>
+        <div class="notice ok" style="margin-top:12px"><span class="n-ico">✓</span><div>Playforge 20261120 ist installiert, die Systemdateien stimmen mit dem Release überein.</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="mark"></span><h2>Arch-Basis</h2><span class="meta">stabil</span></div>
+        <dl class="kv" style="margin:0">
+          <dt>Kernel</dt><dd>6.16.1-zen1 <span class="badge gray">läuft</span></dd>
+          <dt>Keyring</dt><dd>archlinux-keyring 20261101-1</dd>
+          <dt>Spiegelliste</dt><dd>4 Tage alt · 6 Spiegel</dd>
+          <dt>Letztes Upgrade</dt><dd>vor 9 Tagen</dd>
+          <dt>Neustart</dt><dd><span class="badge ok">nicht nötig</span></dd>
+        </dl>
+        <div class="row" style="margin-top:12px"><button class="btn ghost tiny" data-goto="arch">Arch-Basis öffnen</button><span class="mono-note">2 tage rückstand</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:10px">
+      <div class="card-head"><span class="mark"></span><h2>Schnellprofile</h2><span class="meta">ein klick, neun werte</span></div>
+      <div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
+        <div class="tile"><div class="t-head">Competitive</div><p>max. Frames, Latenz zuerst</p></div>
+        <div class="tile" style="border-color:var(--red);background:rgba(255,43,43,.07)"><div class="t-head">Balanced <span class="badge" style="margin-left:auto">aktiv</span></div><p>sauberer Alltag</p></div>
+        <div class="tile"><div class="t-head">Kino</div><p>Ruhe, Qualität, HDR</p></div>
+        <div class="tile"><div class="t-head">Leise</div><p>Lüfter und Watt begrenzt</p></div>
+        <div class="tile"><div class="t-head">Handheld</div><p>Akku, TDP, Skalierung</p></div>
+      </div>
+    </div>
+
+    <div class="grid g4" style="margin-top:10px">
+      <div class="tile"><div class="t-head"><span class="ico">↻</span>System aktualisieren</div><p>7 Pakete · pacman -Syu</p></div>
+      <div class="tile"><div class="t-head"><span class="ico">↓</span>GitHub-Update</div><p>system-update · geprüft</p></div>
+      <div class="tile"><div class="t-head"><span class="ico">▶</span>Spiel starten</div><p>Steam Big Picture · gamescope</p></div>
+      <div class="tile"><div class="t-head"><span class="ico">◎</span>Systemcheck</div><p>Doctor · 34 Prüfungen</p></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:10px">
+      <div class="card">
+        <div class="card-head"><span class="mark"></span><h2>Dienste</h2><span class="meta">6 aktiv</span></div>
+        <div class="stack" style="gap:5px">
+          <div class="spread"><span>NetworkManager</span><span class="right badge ok">aktiv</span></div>
+          <div class="spread"><span>bluetooth</span><span class="right badge ok">aktiv</span></div>
+          <div class="spread"><span>sddm</span><span class="right badge ok">aktiv</span></div>
+          <div class="spread"><span>fstrim.timer</span><span class="right badge ok">aktiv</span></div>
+          <div class="spread"><span>ananicy-cpp</span><span class="right badge ok">aktiv</span></div>
+          <div class="spread"><span>irqbalance</span><span class="right badge gray">aus</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="mark"></span><h2>System</h2><span class="meta">profil balanced</span></div>
+        <dl class="kv" style="margin:0">
+          <dt>Distribution</dt><dd>Playforge 20261120</dd>
+          <dt>Architektur</dt><dd>x86_64 · multilib aktiv</dd>
+          <dt>Sitzung</dt><dd>Wayland · KDE Plasma 6.4</dd>
+          <dt>Spielmodus</dt><dd>gamemode 1.8.2 · MangoHud 0.7.2</dd>
+        </dl>
+        <div class="seg" style="margin-top:14px"><i style="width:64%"></i></div>
+        <div class="mono-note" style="margin-top:6px">systemlast 64 % · lautstärke gedrosselt</div>
+      </div>
+    </div>
+    <footer class="pv">Vorschau · statisches HTML · keine echten Aktionen</footer>
+  </section>
+
+  <!-- ------------------------------------------------------------ Arch-Basis -->
+  <section class="page" id="arch" hidden>
+    <div class="page-head">
+      <div>
+        <div class="kicker">Bereich 02 · Arch-Basis</div>
+        <h1 class="h1">Unterbau</h1>
+        <p class="sub">Rolling Release, Kernel, Keyring — alles, was das System trägt</p>
+      </div>
+      <div class="actions"><button class="btn ghost tiny">Neu einlesen</button><button class="btn tiny">Upgrade starten</button></div>
+    </div>
+    <hr>
+    <div class="grid g4">
+      <div class="card metric"><div class="label"><span class="dot"></span>Kernel</div><div class="value">6.16.1</div><div class="note">linux-zen · läuft seit 2 Tagen</div></div>
+      <div class="card metric"><div class="label"><span class="dot"></span>Keyring</div><div class="value">20261101</div><div class="note">archlinux-keyring · aktuell</div></div>
+      <div class="card metric"><div class="label"><span class="dot"></span>Pacman</div><div class="value">7.1.0</div><div class="note">7 Pakete warten · 3 Sicherheit</div></div>
+      <div class="card metric"><div class="label"><span class="dot"></span>Spiegelliste</div><div class="value">4 Tage</div><div class="note">6 Spiegel · weltweit · https</div></div>
+    </div>
+
+    <div class="grid g2-wide" style="margin-top:10px">
+      <div class="card">
+        <div class="card-head"><span class="mark"></span><h2>Arch-Basis aktualisieren</h2><span class="meta">pacman -Syu</span></div>
+        <p class="hint">Ein vollständiges Rolling-Upgrade. Playforge legt vorher ein Paket-Backup an, damit der letzte Stand zurückgeholt werden kann.</p>
+        <div class="row" style="margin-bottom:10px">
+          <span class="badge">playforge 20261120</span><span class="badge warn">7 paketupdates</span>
+          <span class="badge info">sync vor 2 std</span><span class="badge ok">multilib aktiv</span>
+        </div>
+        <label class="check"><span class="box">✓</span>Spiegelliste vor dem Upgrade erneuern (reflector)</label>
+        <label class="check"><span class="box">✓</span>Flatpak mit aktualisieren</label>
+        <div class="row" style="margin-top:12px">
+          <button class="btn">Upgrade starten</button>
+          <button class="btn ghost">Nur prüfen</button>
+          <span class="mono-note">sudo nötig · fortschritt im log</span>
+        </div>
+        <div class="code" style="margin-top:12px">
+          <div class="code-head"><span>letzter lauf · vor 9 tagen</span><span>exit 0</span></div>
+          <pre>:: Synchronisiere Paketdatenbanken …
+:: Starte vollständige Systemaktualisierung …
+  linux-zen 6.16.1.zen1-1 -> 6.16.2.zen1-1
+  mesa 25.2.1-1 -> 25.2.3-1
+  steam 1.0.0.81-4 -> 1.0.0.82-1
+:: 214 Pakete aktualisiert, 0 Fehler
+:: Neustart empfohlen: Kernel</pre>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <div class="card-head"><span class="mark"></span><h2>Kernel</h2><span class="meta">3 varianten</span></div>
+          <div class="stack" style="gap:8px">
+            <div class="spread" style="padding-bottom:8px;border-bottom:1px solid var(--line)">
+              <div><div class="mono" style="font-size:12px">linux-zen 6.16.1-zen1</div><div class="mono-note">läuft · niedrige latenz</div></div>
+              <span class="badge ok">aktiv</span>
+            </div>
+            <div class="spread">
+              <div><div class="mono" style="font-size:12px">linux 6.17.2-arch1</div><div class="mono-note">aktuell · hauptzweig</div></div>
+              <button class="btn ghost tiny">Installieren</button>
+            </div>
+            <div class="spread">
+              <div><div class="mono" style="font-size:12px">linux-lts 6.12.54-1</div><div class="mono-note">rückfall · langzeit</div></div>
+              <button class="btn ghost tiny">Installieren</button>
+            </div>
+          </div>
+          <div class="mono-note" style="margin-top:10px">nach wechsel: mkinitcpio -P · neustart erforderlich</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="mark"></span><h2>Wartung</h2><span class="meta">einzeln</span></div>
+          <div class="stack" style="gap:6px">
+            <div class="spread"><span>Keyring erneuern</span><button class="btn ghost tiny">Starten</button></div>
+            <div class="spread"><span>Spiegelliste neu sortieren</span><button class="btn ghost tiny">Starten</button></div>
+            <div class="spread"><span>Initramfs neu bauen</span><button class="btn ghost tiny">Starten</button></div>
+          </div>
+          <div class="notice warn" style="margin-top:10px"><span class="n-ico">!</span><div>Initramfs ohne Kernelwechsel nur nach Treiber-Änderungen nötig.</div></div>
+        </div>
+      </div>
+    </div>
+    <footer class="pv">Vorschau · statisches HTML · keine echten Aktionen</footer>
+  </section>
+
+  <!-- ------------------------------------------------------------ Presets -->
+  <section class="page" id="presets" hidden>
+    <div class="page-head">
+      <div>
+        <div class="kicker">Bereich 08 · Presets</div>
+        <h1 class="h1">Schnellprofile</h1>
+        <p class="sub">Neun Werte pro Profil, jeder einzeln nachjustierbar</p>
+      </div>
+      <div class="actions"><span>profil balanced</span><button class="btn ghost tiny">Feintuning öffnen</button></div>
+    </div>
+    <hr>
+    <div class="notice" style="margin-bottom:10px"><span class="n-ico">◆</span><div>Presets setzen nur Werte, die Playforge selbst verwaltet. Vor dem Anwenden wird ein Abbild der aktuellen Einstellungen gespeichert.</div></div>
+
+    <div class="grid g3">
+      <div class="preset">
+        <div class="spread"><h3>Competitive</h3><span class="badge">latenz</span></div>
+        <p class="desc">Maximale Frames, Latenz zuerst. Lüfter dürfen arbeiten.</p>
+        <hr>
+        <div class="diff"><b>cpu-governor</b><span>performance</span></div>
+        <div class="diff"><b>gameMode</b><span>an</span></div>
+        <div class="diff"><b>mangoHud</b><span>fps + frametime</span></div>
+        <div class="diff"><b>compositor</b><span>aus im Spiel</span></div>
+        <div class="foot"><button class="btn tiny">Anwenden</button><button class="btn ghost tiny">Details</button></div>
+      </div>
+      <div class="preset active">
+        <div class="spread"><h3>Balanced</h3><span class="badge">aktiv</span></div>
+        <p class="desc">Sauberer Alltag: leise im Desktop, schnell im Spiel.</p>
+        <hr>
+        <div class="diff"><b>cpu-governor</b><span>schedutil</span></div>
+        <div class="diff"><b>gameMode</b><span>an</span></div>
+        <div class="diff"><b>mangoHud</b><span>aus</span></div>
+        <div class="diff"><b>compositor</b><span>an</span></div>
+        <div class="foot"><button class="btn tiny">Erneut anwenden</button><button class="btn ghost tiny">Details</button></div>
+      </div>
+      <div class="preset">
+        <div class="spread"><h3>Kino</h3><span class="badge">qualität</span></div>
+        <p class="desc">Ruhe und Bildqualität, HDR und VRR bleiben an.</p>
+        <hr>
+        <div class="diff"><b>cpu-governor</b><span>performance</span></div>
+        <div class="diff"><b>gpu-power</b><span>auto</span></div>
+        <div class="diff"><b>hdr</b><span>an</span></div>
+        <div class="diff"><b>fps-limit</b><span>60</span></div>
+        <div class="foot"><button class="btn tiny">Anwenden</button><button class="btn ghost tiny">Details</button></div>
+      </div>
+      <div class="preset">
+        <div class="spread"><h3>Leise</h3><span class="badge">akustik</span></div>
+        <p class="desc">Lüfter und Watt begrenzt, kein Hochdrehen.</p>
+        <hr>
+        <div class="diff"><b>cpu-governor</b><span>powersave</span></div>
+        <div class="diff"><b>gpu-power</b><span>begrenzt</span></div>
+        <div class="diff"><b>fps-limit</b><span>72</span></div>
+        <div class="diff"><b>lüfterkurve</b><span>gedrosselt</span></div>
+        <div class="foot"><button class="btn tiny">Anwenden</button><button class="btn ghost tiny">Details</button></div>
+      </div>
+      <div class="preset">
+        <div class="spread"><h3>Handheld</h3><span class="badge">akku</span></div>
+        <p class="desc">TDP klein, Skalierung scharf, Bildschirm gedimmt.</p>
+        <hr>
+        <div class="diff"><b>tdp</b><span>8 W</span></div>
+        <div class="diff"><b>skalierung</b><span>720p → 1080p</span></div>
+        <div class="diff"><b>fps-limit</b><span>40</span></div>
+        <div class="diff"><b>lüfterkurve</b><span>aus</span></div>
+        <div class="foot"><button class="btn tiny">Anwenden</button><button class="btn ghost tiny">Details</button></div>
+      </div>
+      <div class="preset" style="border-style:dashed;background:transparent">
+        <div class="spread"><h3>Eigene Werte</h3><span class="badge gray">manuell</span></div>
+        <p class="desc">Alles selbst einstellen — Regler, Schalter, Dienste, Kernel-Parameter.</p>
+        <hr>
+        <div class="diff"><b>bereiche</b><span>Tempo · Grafik · Tuning</span></div>
+        <div class="diff"><b>umfang</b><span>über 60 werte</span></div>
+        <div class="diff"><b>speichern</b><span>nicht als preset</span></div>
+        <div class="diff"><b>rücknahme</b><span>abbild je änderung</span></div>
+        <div class="foot"><button class="btn ghost tiny">Feintuning öffnen</button></div>
+      </div>
+    </div>
+    <footer class="pv">Vorschau · statisches HTML · keine echten Aktionen</footer>
+  </section>
+
+  <footer class="status">
+    <span class="dot"></span><span>bereit · helfer verfügbar</span>
+    <span class="right">playforge-control-center 1.0.0 · egui · red sector</span>
+  </footer>
+</div>
+<script>
+const screens = ['overview','arch','presets'];
+const pages = Object.fromEntries(screens.map(id => [id, document.getElementById(id)]));
+const navButtons = Array.from(document.querySelectorAll('.nav button[data-screen]'));
+function show(id){
+  if(!pages[id]) return;
+  screens.forEach(key => { pages[key].hidden = key !== id; });
+  navButtons.forEach(button => {
+    if(button.dataset.screen === id) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+  pages[id].scrollTop = 0;
+}
+navButtons.forEach(button => button.addEventListener('click', () => show(button.dataset.screen)));
+document.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', () => show(el.dataset.goto)));
+const keys = {'1':'overview','2':'arch','3':'presets'};
+document.addEventListener('keydown', event => {
+  if(event.target.closest('input, textarea')) return;
+  if(keys[event.key]) show(keys[event.key]);
+});
+</script>
+</body>
+</html>

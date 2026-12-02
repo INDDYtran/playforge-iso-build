@@ -12,6 +12,7 @@ pub enum Icon {
     Gamepad,
     Monitor,
     Sliders,
+    Layers,
     Shield,
     Terminal,
     Refresh,
@@ -190,6 +191,16 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
                 color,
                 Stroke::NONE,
             ));
+        }
+        Icon::Layers => {
+            for (index, dy) in [-0.52_f32, 0.0, 0.52].iter().enumerate() {
+                let width = 1.62 * r - index as f32 * 0.30 * r;
+                let strip = Rect::from_center_size(
+                    c + Vec2::new(0.0, dy * r),
+                    Vec2::new(width, 0.30 * r),
+                );
+                painter.rect_stroke(strip, CornerRadius::same(2), st, egui::StrokeKind::Inside);
+            }
         }
         Icon::Cpu => {
             let square = Rect::from_center_size(c, Vec2::splat(1.18 * r));

@@ -1,14 +1,16 @@
-//! Bausteine des Designsytems.
+//! Bausteine des Designsytems «Red Sector».
 //!
-//! Alles Sichtbare entsteht hier: schwarze Blöcke mit Eckmarken, Bento-Raster,
-//! segmentierte Messbalken, Datentabellen, Timeline und Code-Blöcke.
+//! Alles Sichtbare entsteht hier: Graphitblöcke mit Eckmarken, Bento-Raster,
+//! segmentierte Messbalken, Datentabellen, Preset-Kacheln und Code-Blöcke.
 
+pub mod arch;
 pub mod diagnose;
 pub mod gaming;
 pub mod graphics;
 pub mod logs;
 pub mod overview;
 pub mod performance;
+pub mod presets;
 pub mod services;
 pub mod tuning;
 pub mod updates;
@@ -27,7 +29,6 @@ pub const GAP: f32 = 10.0;
 
 // ---------------------------------------------------------------- Text
 
-/// Technische Beschriftung in Monospace.
 pub fn mono_label(ui: &mut Ui, text: &str, color: Color32, size: f32) -> Response {
     ui.label(RichText::new(text).font(theme::mono(size)).color(color))
 }
@@ -42,16 +43,27 @@ pub fn kicker(ui: &mut Ui, text: &str) {
 }
 
 pub fn hint(ui: &mut Ui, text: &str) {
-    ui.label(
-        RichText::new(text)
-            .font(theme::sans(12.0))
-            .color(theme::MUTED),
+    ui.add(
+        egui::Label::new(
+            RichText::new(text)
+                .font(theme::sans(12.0))
+                .color(theme::MUTED),
+        )
+        .wrap(),
     );
+}
+
+/// Abschnittstitel mit Haarlinie.
+pub fn section(ui: &mut Ui, title: &str) {
+    ui.add_space(2.0);
+    kicker(ui, title);
+    ui.add_space(6.0);
+    hairline(ui);
+    ui.add_space(10.0);
 }
 
 // ---------------------------------------------------------------- Karten
 
-/// Schwarzer Block mit harter 1-px-Kante.
 fn glass() -> egui::Frame {
     egui::Frame::new()
         .fill(theme::PANEL)
@@ -64,7 +76,7 @@ fn glass() -> egui::Frame {
 fn corners(ui: &Ui, rect: Rect) {
     let painter = ui.painter();
     let stroke = Stroke::new(1.0_f32, theme::RING);
-    let len = 7.0;
+    let len = 6.0;
     for (x, y, dx, dy) in [
         (rect.left(), rect.top(), 1.0, 1.0),
         (rect.right(), rect.top(), -1.0, 1.0),
@@ -84,7 +96,6 @@ pub fn panel(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     corners(ui, inner.response.rect);
 }
 
-/// Panel mit Titelzeile: Akzent-Marke, Titel, optionale Monospace-Notiz.
 pub fn card(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui)) {
     panel_titled(ui, title, "", add);
 }
@@ -100,10 +111,10 @@ pub fn card_header(ui: &mut Ui, title: &str, meta: &str) {
     ui.horizontal(|ui| {
         let (mark, _) = ui.allocate_exact_size(Vec2::new(3.0, 14.0), Sense::hover());
         ui.painter()
-            .rect_filled(mark, CornerRadius::ZERO, theme::ACCENT);
-        ui.add_space(2.0);
+            .rect_filled(mark, CornerRadius::same(2), theme::ACCENT);
+        ui.add_space(3.0);
         ui.label(
-            RichText::new(format!("[ {} ]", title.to_uppercase()))
+            RichText::new(title.to_uppercase())
                 .font(theme::mono(11.0))
                 .color(theme::TEXT),
         );
@@ -122,7 +133,6 @@ pub fn card_header(ui: &mut Ui, title: &str, meta: &str) {
 
 // ---------------------------------------------------------------- Raster
 
-/// Eine Rasterzelle fester Breite; die Höhe ergibt sich aus dem Inhalt.
 pub fn cell(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
     ui.allocate_ui_with_layout(Vec2::new(width, 0.0), Layout::top_down(Align::Min), |ui| {
         ui.set_width(width);
@@ -153,17 +163,16 @@ fn spread(total: f32, weights: &[f32]) -> Vec<f32> {
 
 // ---------------------------------------------------------------- Kennzahlen
 
-/// Kennzahlenkachel: Monospace-Label, Zahl in Inter Display, Fußnote.
 pub fn metric(ui: &mut Ui, label: &str, value: &str, sub: &str, accent: Color32) {
     panel(ui, |ui| {
-        ui.set_min_height(72.0);
+        ui.set_min_height(78.0);
         ui.horizontal(|ui| {
             let (mark, _) = ui.allocate_exact_size(Vec2::splat(5.0), Sense::hover());
             ui.painter()
-                .rect_filled(mark, CornerRadius::ZERO, accent);
+                .rect_filled(mark, CornerRadius::same(2), accent);
             ui.add_space(2.0);
             ui.label(
-                RichText::new(format!("> {}", label.to_uppercase()))
+                RichText::new(label.to_uppercase())
                     .font(theme::mono(9.0))
                     .color(theme::MUTED),
             );
@@ -190,7 +199,6 @@ pub fn metric(ui: &mut Ui, label: &str, value: &str, sub: &str, accent: Color32)
 
 const LABEL_WIDTH: f32 = 158.0;
 
-/// Schlüssel-Wert-Zeile: Monospace-Schlüssel, Sans-Wert.
 pub fn kv(ui: &mut Ui, label: &str, value: &str) {
     ui.horizontal_top(|ui| {
         let (rect, _) = ui.allocate_exact_size(Vec2::new(LABEL_WIDTH, 18.0), Sense::hover());
@@ -212,7 +220,6 @@ pub fn kv(ui: &mut Ui, label: &str, value: &str) {
     });
 }
 
-/// Zwei Schlüssel-Wert-Spalten nebeneinander.
 pub fn kv_grid(ui: &mut Ui, rows: &[(&str, String)]) {
     let half = rows.len().div_ceil(2);
     ui.columns(2, |columns| {
@@ -223,9 +230,26 @@ pub fn kv_grid(ui: &mut Ui, rows: &[(&str, String)]) {
     });
 }
 
+/// Zeile für Preset-Diffs: Schlüssel links, Wert rechts in Rot.
+pub fn diff_row(ui: &mut Ui, key: &str, value: &str) {
+    ui.horizontal(|ui| {
+        ui.label(
+            RichText::new(key.to_uppercase())
+                .font(theme::mono(9.5))
+                .color(theme::MUTED),
+        );
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.label(
+                RichText::new(value)
+                    .font(theme::mono(9.5))
+                    .color(theme::TEXT),
+            );
+        });
+    });
+}
+
 // ---------------------------------------------------------------- Marken
 
-/// Statusplakette in Monospace, eckig, mit Glasfüllung.
 pub fn badge(ui: &mut Ui, text: &str, color: Color32) -> Response {
     let label = text.to_uppercase();
     let galley = ui.painter().layout_no_wrap(label, theme::mono(9.0), color);
@@ -233,7 +257,7 @@ pub fn badge(ui: &mut Ui, text: &str, color: Color32) -> Response {
     let size = galley.size() + padding * 2.0;
     let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
     let painter = ui.painter();
-    let radius = CornerRadius::ZERO;
+    let radius = CornerRadius::same(theme::INNER_RADIUS);
     painter.rect_filled(rect, radius, theme::alpha(color, 24));
     painter.rect_stroke(
         rect,
@@ -246,9 +270,6 @@ pub fn badge(ui: &mut Ui, text: &str, color: Color32) -> Response {
 }
 
 /// Prüfpunkt als Quadrat + Monospace-Text.
-///
-/// Gezeichnet statt als Frame, damit `horizontal_wrapped` die Breite misst
-/// und die Zeile korrekt umbricht.
 pub fn chip(ui: &mut Ui, positive: bool, text: &str) {
     let color = if positive {
         theme::ACCENT
@@ -268,12 +289,19 @@ pub fn chip(ui: &mut Ui, positive: bool, text: &str) {
     );
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
     let painter = ui.painter();
-    let radius = CornerRadius::ZERO;
+    let radius = CornerRadius::same(theme::INNER_RADIUS);
     painter.rect_filled(rect, radius, theme::GLASS);
     painter.rect_stroke(
         rect,
         radius,
-        Stroke::new(1.0_f32, if positive { theme::HAIRLINE_STRONG } else { theme::HAIRLINE }),
+        Stroke::new(
+            1.0_f32,
+            if positive {
+                theme::HAIRLINE_STRONG
+            } else {
+                theme::HAIRLINE
+            },
+        ),
         StrokeKind::Inside,
     );
 
@@ -282,11 +310,11 @@ pub fn chip(ui: &mut Ui, positive: bool, text: &str) {
         Vec2::splat(5.0),
     );
     if positive {
-        painter.rect_filled(square, CornerRadius::ZERO, color);
+        painter.rect_filled(square, CornerRadius::same(1), color);
     } else {
         painter.rect_stroke(
             square,
-            CornerRadius::ZERO,
+            CornerRadius::same(1),
             Stroke::new(1.0_f32, color),
             StrokeKind::Inside,
         );
@@ -298,7 +326,7 @@ pub fn chip(ui: &mut Ui, positive: bool, text: &str) {
     );
 }
 
-/// Auswahlfläche in Monospace: ausgewählt füllt Arch-Blau.
+/// Auswahlfläche in Monospace: ausgewählt füllt Signalrot.
 pub fn choice(ui: &mut Ui, selected: bool, label: &str) -> Response {
     let foreground = if selected { theme::INK } else { theme::MUTED };
     let galley = ui
@@ -309,7 +337,7 @@ pub fn choice(ui: &mut Ui, selected: bool, label: &str) -> Response {
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
 
     let painter = ui.painter();
-    let radius = CornerRadius::ZERO;
+    let radius = CornerRadius::same(theme::BUTTON_RADIUS);
     let fill = if selected {
         theme::ACCENT
     } else if response.hovered() {
@@ -378,14 +406,13 @@ pub fn meter(ui: &mut Ui, caption: &str, value: &str, fraction: f32, color: Colo
         } else {
             theme::HAIRLINE
         };
-        painter.rect_filled(segment, CornerRadius::ZERO, fill);
+        painter.rect_filled(segment, CornerRadius::same(2), fill);
         x += segment_width + gap;
     }
 }
 
 // ---------------------------------------------------------------- Tabelle
 
-/// Kopfzeile einer Datentabelle: Monospace-Kapitälchen und Haarlinie.
 pub fn table_header(ui: &mut Ui, columns: &[(&str, f32)]) {
     let weights: Vec<f32> = columns.iter().map(|(_, weight)| *weight).collect();
     let widths = spread(ui.available_width(), &weights);
@@ -405,7 +432,6 @@ pub fn table_header(ui: &mut Ui, columns: &[(&str, f32)]) {
     hairline(ui);
 }
 
-/// Datenzeile mit Spaltengewichten; `add` füllt die Zelle `index`.
 pub fn table_row(ui: &mut Ui, weights: &[f32], mut add: impl FnMut(&mut Ui, usize)) {
     let widths = spread(ui.available_width(), weights);
     ui.add_space(7.0);
@@ -421,12 +447,10 @@ pub fn table_row(ui: &mut Ui, weights: &[f32], mut add: impl FnMut(&mut Ui, usiz
 
 // ---------------------------------------------------------------- Timeline
 
-/// Eine Zeile der Timeline.
 pub struct Entry {
     pub time: String,
     pub text: String,
     pub color: Color32,
-    /// Monospace für Protokollzeilen, Sans für Prüfergebnisse.
     pub mono: bool,
 }
 
@@ -446,7 +470,6 @@ impl Entry {
     }
 }
 
-/// Timeline mit durchgehender Schiene, Zeitstempel und farbigem Knoten.
 pub fn timeline(ui: &mut Ui, id: &str, entries: &[Entry]) {
     if entries.is_empty() {
         hint(ui, "Keine Einträge.");
@@ -475,9 +498,7 @@ pub fn timeline(ui: &mut Ui, id: &str, entries: &[Entry]) {
             } else {
                 theme::sans(12.0)
             };
-            ui.add(
-                egui::Label::new(RichText::new(&entry.text).font(font).color(theme::TEXT)).wrap(),
-            );
+            ui.add(egui::Label::new(RichText::new(&entry.text).font(font).color(theme::TEXT)).wrap());
         });
 
         let rect = inner.response.rect;
@@ -501,7 +522,6 @@ pub fn timeline(ui: &mut Ui, id: &str, entries: &[Entry]) {
 
 // ---------------------------------------------------------------- Code
 
-/// Code-Block mit Kopfzeile, Zeilennummern und Kopierknopf.
 pub fn code_block(ui: &mut Ui, id: &str, label: &str, text: &str, max_height: f32) {
     egui::Frame::new()
         .fill(theme::WELL)
@@ -574,7 +594,6 @@ pub fn code_block(ui: &mut Ui, id: &str, label: &str, text: &str, max_height: f3
 
 // ---------------------------------------------------------------- Knöpfe
 
-/// Hauptaktion: Arch-Blau auf tiefem Schwarz, Monospace in Kapitälchen.
 pub fn primary(ui: &mut Ui, text: &str) -> Response {
     let enabled = ui.is_enabled();
     let (fill, foreground) = if enabled {
@@ -590,11 +609,11 @@ pub fn primary(ui: &mut Ui, text: &str) -> Response {
         )
         .fill(fill)
         .stroke(Stroke::new(1.0_f32, fill))
+        .corner_radius(CornerRadius::same(theme::BUTTON_RADIUS))
         .min_size(Vec2::new(0.0, 32.0)),
     )
 }
 
-/// Nebenaktion: erhöhte Fläche mit harter Kante.
 pub fn ghost(ui: &mut Ui, text: &str) -> Response {
     ui.add(
         egui::Button::new(
@@ -604,20 +623,19 @@ pub fn ghost(ui: &mut Ui, text: &str) -> Response {
         )
         .fill(theme::RAISED)
         .stroke(Stroke::new(1.0_f32, theme::HAIRLINE_STRONG))
+        .corner_radius(CornerRadius::same(theme::BUTTON_RADIUS))
         .min_size(Vec2::new(0.0, 32.0)),
     )
 }
 
-/// Knopf mit Symbol und optionaler Beschriftung.
 pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str, accent: Color32) -> Response {
     let galley = if label.is_empty() {
         None
     } else {
-        Some(ui.painter().layout_no_wrap(
-            label.to_uppercase(),
-            theme::mono(11.0),
-            theme::TEXT,
-        ))
+        Some(
+            ui.painter()
+                .layout_no_wrap(label.to_uppercase(), theme::mono(11.0), theme::TEXT),
+        )
     };
     let icon_size = 15.0;
     let text_width = galley.as_ref().map(|g| g.size().x + 7.0).unwrap_or(0.0);
@@ -625,10 +643,11 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str, accent: Color32) -> Res
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let hovered = response.hovered();
     let painter = ui.painter();
+    let radius = CornerRadius::same(theme::BUTTON_RADIUS);
 
     painter.rect_filled(
         rect,
-        CornerRadius::ZERO,
+        radius,
         if hovered {
             theme::RAISED
         } else {
@@ -637,7 +656,7 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str, accent: Color32) -> Res
     );
     painter.rect_stroke(
         rect,
-        CornerRadius::ZERO,
+        radius,
         Stroke::new(
             1.0_f32,
             if hovered {
@@ -649,10 +668,8 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str, accent: Color32) -> Res
         StrokeKind::Inside,
     );
 
-    let icon_rect = Rect::from_center_size(
-        rect.left_center() + Vec2::new(9.0 + icon_size * 0.5, 0.0),
-        Vec2::splat(icon_size),
-    );
+    let icon_rect =
+        Rect::from_center_size(rect.left_center() + Vec2::new(9.0 + icon_size * 0.5, 0.0), Vec2::splat(icon_size));
     icons::paint(painter, icon_rect, icon, accent);
     if let Some(galley) = galley {
         let position = icon_rect.right_center() + Vec2::new(7.0, -galley.size().y * 0.5);
@@ -682,18 +699,13 @@ pub fn notice(ui: &mut Ui, icon: Icon, color: Color32, text: &str) {
                 icons::paint(ui.painter(), rect, icon, color);
                 ui.add_space(2.0);
                 ui.add(
-                    egui::Label::new(
-                        RichText::new(text)
-                            .font(theme::sans(12.0))
-                            .color(theme::TEXT),
-                    )
-                    .wrap(),
+                    egui::Label::new(RichText::new(text).font(theme::sans(12.0)).color(theme::TEXT))
+                        .wrap(),
                 );
             });
         });
 }
 
-/// Hinweis, wenn der privilegierte Helfer fehlt (z. B. außerhalb von Playforge).
 pub fn helper_notice(cc: &ControlCenter, ui: &mut Ui) {
     if cc.helper_available {
         return;
@@ -713,16 +725,208 @@ pub fn helper_notice(cc: &ControlCenter, ui: &mut Ui) {
 pub fn hairline(ui: &mut Ui) {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 1.0), Sense::hover());
     ui.painter()
-        .rect_filled(rect, CornerRadius::ZERO, theme::HAIRLINE);
+        .rect_filled(rect, CornerRadius::same(0), theme::HAIRLINE);
 }
 
 pub fn divider(ui: &mut Ui) {
     hairline(ui);
 }
 
+// ---------------------------------------------------------------- Fortschritt
+
+pub fn progress_bar(ui: &mut Ui, fraction: f32, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 6.0), Sense::hover());
+    let painter = ui.painter();
+    painter.rect_filled(rect, CornerRadius::same(3), theme::WELL);
+    let fraction = fraction.clamp(0.0, 1.0);
+    if fraction > 0.0 {
+        let fill = Rect::from_min_size(
+            rect.min,
+            Vec2::new((rect.width() * fraction).max(2.0), rect.height()),
+        );
+        painter.rect_filled(fill, CornerRadius::same(3), color);
+    }
+}
+
+pub fn progress_row(ui: &mut Ui, caption: &str, value: &str, fraction: f32) {
+    ui.horizontal(|ui| {
+        mono_label(ui, caption, theme::MUTED, 10.0);
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            mono_label(ui, value, theme::TEXT, 10.0);
+        });
+    });
+    ui.add_space(4.0);
+    progress_bar(ui, fraction, theme::ACCENT);
+}
+
+/// Schalterzeile: links Titel und Notiz, rechts ein Pill-Schalter.
+pub fn toggle_row(ui: &mut Ui, title: &str, note: &str, value: &mut bool) -> Response {
+    ui.horizontal(|ui| {
+        ui.vertical(|ui| {
+            ui.label(
+                RichText::new(title)
+                    .font(theme::sans(12.5))
+                    .color(theme::TEXT),
+            );
+            if !note.is_empty() {
+                ui.label(
+                    RichText::new(note)
+                        .font(theme::mono(9.0))
+                        .color(theme::FAINT),
+                );
+            }
+        });
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            let (rect, response) = ui.allocate_exact_size(Vec2::new(40.0, 20.0), Sense::click());
+            let painter = ui.painter();
+            let radius = CornerRadius::same(10);
+            painter.rect_filled(
+                rect,
+                radius,
+                if *value {
+                    theme::alpha(theme::ACCENT, 70)
+                } else {
+                    theme::WELL
+                },
+            );
+            painter.rect_stroke(
+                rect,
+                radius,
+                Stroke::new(
+                    1.0_f32,
+                    if *value {
+                        theme::ACCENT
+                    } else {
+                        theme::HAIRLINE_STRONG
+                    },
+                ),
+                StrokeKind::Inside,
+            );
+            let knob = Pos2::new(
+                if *value {
+                    rect.right() - 10.0
+                } else {
+                    rect.left() + 10.0
+                },
+                rect.center().y,
+            );
+            painter.circle_filled(
+                knob,
+                6.0,
+                if *value { theme::ACCENT } else { theme::MUTED },
+            );
+            if response.clicked() {
+                *value = !*value;
+            }
+            if response.hovered() {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+            }
+            response
+        })
+        .inner
+    })
+    .inner
+}
+
+// ---------------------------------------------------------------- Kacheln
+
+/// Klickbare Aktionskachel mit Symbol, Titel und Notiz.
+pub fn action_tile(ui: &mut Ui, icon: Icon, title: &str, note: &str, accent: Color32) -> Response {
+    let inner = egui::Frame::new()
+        .fill(theme::PANEL)
+        .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
+        .corner_radius(CornerRadius::same(theme::CARD_RADIUS))
+        .inner_margin(Margin::symmetric(13, 12))
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.horizontal(|ui| {
+                let (rect, _) = ui.allocate_exact_size(Vec2::splat(17.0), Sense::hover());
+                icons::paint(ui.painter(), rect, icon, accent);
+                ui.add_space(2.0);
+                ui.label(
+                    RichText::new(title.to_uppercase())
+                        .font(theme::mono(10.5))
+                        .color(theme::TEXT),
+                );
+            });
+            ui.add_space(4.0);
+            ui.add(
+                egui::Label::new(
+                    RichText::new(note)
+                        .font(theme::sans(11.0))
+                        .color(theme::MUTED),
+                )
+                .wrap(),
+            );
+        });
+    let response = ui.interact(
+        inner.response.rect,
+        egui::Id::new(("action", title)),
+        Sense::click(),
+    );
+    if response.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    response
+}
+
+/// Preset-Kachel: Name, Marke, Kurzbeschreibung.
+pub fn preset_tile(ui: &mut Ui, name: &str, tag: &str, desc: &str, active: bool) -> Response {
+    let inner = egui::Frame::new()
+        .fill(if active {
+            theme::alpha(theme::ACCENT, 18)
+        } else {
+            theme::PANEL
+        })
+        .stroke(Stroke::new(
+            1.0_f32,
+            if active {
+                theme::ACCENT
+            } else {
+                theme::HAIRLINE
+            },
+        ))
+        .corner_radius(CornerRadius::same(theme::CARD_RADIUS))
+        .inner_margin(Margin::symmetric(14, 12))
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(name.to_uppercase())
+                        .font(theme::display(16.0))
+                        .color(theme::TEXT),
+                );
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    badge(
+                        ui,
+                        if active { "aktiv" } else { tag },
+                        if active { theme::ACCENT } else { theme::FAINT },
+                    );
+                });
+            });
+            ui.add_space(5.0);
+            ui.add(
+                egui::Label::new(
+                    RichText::new(desc)
+                        .font(theme::sans(11.0))
+                        .color(theme::MUTED),
+                )
+                .wrap(),
+            );
+        });
+    let response = ui.interact(
+        inner.response.rect,
+        egui::Id::new(("preset", name)),
+        Sense::click(),
+    );
+    if response.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    response
+}
+
 // ---------------------------------------------------------------- Sonstiges
 
-/// Kürzt Text auf `max` Zeichen (mit Auslassungszeichen).
 pub fn truncate(text: &str, max: usize) -> String {
     let count = text.chars().count();
     if count <= max {

@@ -1,12 +1,12 @@
-//! Übersicht: Kennzahlen, Spielbereitschaft und Systemdaten.
+//! Startseite: Systemstatus, Spielbereitschaft und Schnellaktionen.
 
-use eframe::egui::{self, Align, Layout, RichText, Sense, Vec2};
+use eframe::egui::{self, Align, Layout, RichText, Vec2};
 
 use crate::app::{ControlCenter, Tab};
 use crate::icons::Icon;
 use crate::model::{fmt_age, fmt_kb, fmt_uptime, load_color};
 use crate::theme;
-use crate::ui::{self, truncate};
+use crate::ui;
 
 pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
     let Some(snap) = cc.snapshot.clone() else {
@@ -14,352 +14,304 @@ pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
         return;
     };
 
-    // --- Kennzahlen -------------------------------------------------------
+    ui::helper_notice(cc, ui);
+
+    let gpu = snap
+        .gpus
+        .first()
+        .map(|gpu| gpu.name.clone())
+        .unwrap_or_else(|| "—".to_string());
+    let updates = snap.packages.updates.unwrap_or(0);
+
     ui::grid(ui, &[1.0, 1.0, 1.0, 1.0], |ui, column| match column {
-        0 => {
-            let value = match (snap.cpu.cores, snap.cpu.threads) {
-                (Some(cores), Some(threads)) if threads > cores => format!("{cores}C/{threads}T"),
-                (Some(cores), _) => format!("{cores} Kerne"),
-                _ => "—".to_string(),
-            };
-            let sub = if snap.cpu.governor == "—" && snap.cpu.freq_mhz.is_none() {
-                "keine CPU-Daten".to_string()
+        0 => ui::metric(
+            ui,
+            "CPU",
+            &snap.cpu.freq_text(),
+            &format!("{} · {}", snap.cpu.temp_text(), snap.cpu.governor),
+            load_color(snap.cpu.load.map(|load| load[0]).unwrap_or(0.0) / 4.0),
+        ),
+        1 => ui::metric(
+            ui,
+            "Arbeitsspeicher",
+            &fmt_kb(snap.mem.used_kb()),
+            &format!("von {} · {}", fmt_kb(snap.mem.total_kb), snap.mem.zram),
+            load_color(snap.mem.ram_fraction()),
+        ),
+        2 => ui::metric(
+            ui,
+            "Grafik",
+            &ui::truncate(&gpu, 22),
+            &snap
+                .gpus
+                .first()
+                .and_then(|gpu| gpu.driver.clone())
+                .unwrap_or_else(|| "Treiber unbekannt".to_string()),
+            theme::STEEL,
+        ),
+        3 => ui::metric(
+            ui,
+            "Updates",
+            &updates.to_string(),
+            &if updates == 0 {
+                "System aktuell".to_string()
             } else {
-                format!("{} · {}", snap.cpu.freq_text(), snap.cpu.governor)
-            };
-            ui::metric(ui, "Prozessor", &value, &sub, theme::ACCENT);
-        }
-        1 => {
-            let (value, sub) = if snap.mem.total_kb == 0 {
-                (
-                    "—".to_string(),
-                    "ohne /proc/meminfo nicht lesbar".to_string(),
-                )
-            } else {
-                (
-                    fmt_kb(snap.mem.used_kb()),
-                    format!(
-                        "{} · {:.0} %",
-                        fmt_kb(snap.mem.total_kb),
-                        snap.mem.ram_fraction() * 100.0
-                    ),
-                )
-            };
-            ui::metric(
-                ui,
-                "Speicher",
-                &value,
-                &sub,
-                load_color(snap.mem.ram_fraction()),
-            );
-        }
-        2 => {
-            let (label, sub) = match snap.gpus.first() {
-                Some(gpu) => (
-                    gpu.vendor.map(|v| v.label()).unwrap_or("GPU").to_string(),
-                    truncate(&gpu.name, 24),
-                ),
-                None => ("GPU".to_string(), "nicht erkannt".to_string()),
-            };
-            ui::metric(
-                ui,
-                "Grafik",
-                &label,
-                &sub,
-                snap.gpus
-                    .first()
-                    .and_then(|gpu| gpu.vendor)
-                    .map(|v| v.color())
-                    .unwrap_or(theme::INFO),
-            );
-        }
-        _ => {
-            let profile = snap.tuning.profile_saved.to_lowercase();
-            let (label, accent) = if profile.starts_with("perf") {
-                ("Performance", theme::ACCENT)
-            } else if profile.starts_with("reset") {
-                ("Zurückgesetzt", theme::MUTED)
-            } else {
-                ("Ausgewogen", theme::OK)
-            };
-            ui::metric(
-                ui,
-                "Profil",
-                label,
-                &format!("GOV {}", snap.tuning.governor.to_uppercase()),
-                accent,
-            );
-        }
+                "Pakete warten".to_string()
+            },
+            if updates == 0 { theme::OK } else { theme::ACCENT },
+        ),
+        _ => {}
     });
 
     ui.add_space(ui::GAP);
 
-    // --- Spielbereitschaft und System -------------------------------------
-    ui::grid(ui, &[1.0, 1.3], |ui, column| {
+    ui::grid(ui, &[1.25, 1.0], |ui, column| {
         if column == 0 {
-            ui::panel_titled(ui, "Spielbereitschaft", "", |ui| {
-                ui::hint(
-                    ui,
-                    "Was für Spiele, Proton und Steam bereits eingerichtet ist.",
-                );
-                ui.add_space(11.0);
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
-
-                    let zen = snap.os.kernel.contains("zen") || snap.os.kernel.contains("cachyos");
-                    ui::chip(
-                        ui,
-                        zen,
-                        &format!("Kernel {}", short_kernel(&snap.os.kernel)),
-                    );
-                    ui::chip(ui, snap.gaming.gamemode, "GameMode");
-                    ui::chip(ui, snap.gaming.mangohud, "MangoHud");
-                    ui::chip(ui, snap.gaming.gamescope, "Gamescope");
-                    ui::chip(ui, snap.gaming.steam, "Steam");
-                    ui::chip(ui, snap.gaming.lutris, "Lutris");
-                    ui::chip(ui, snap.gaming.wine, "Wine");
-                    ui::chip(ui, !snap.vulkan.icds.is_empty(), "Vulkan");
-                    ui::chip(ui, snap.vulkan.lib32, "32-Bit-Vulkan");
-                    ui::chip(ui, snap.packages.multilib, "[multilib]");
-                    ui::chip(
-                        ui,
-                        snap.tuning.max_map_count.unwrap_or(0) >= 2_147_483_642,
-                        "Proton-Limit",
-                    );
-                    ui::chip(ui, !snap.mem.zram.is_empty(), "zram-Swap");
-                });
-            });
+            readiness(ui, &snap);
         } else {
-            let secure_boot = match snap.os.secure_boot {
-                Some(true) => "aktiv",
-                Some(false) => "aus",
-                None => "n/a",
-            };
-            ui::panel_titled(ui, "System", "live", |ui| {
-                for (label, value) in [
-                    ("DISTRIBUTION", snap.os.distro.clone()),
-                    ("KERNEL", snap.os.kernel.clone()),
-                    ("ARCHITEKTUR", snap.os.arch.clone()),
-                    ("HOSTNAME", snap.os.hostname.clone()),
-                    (
-                        "LAUFZEIT",
-                        snap.os
-                            .uptime_secs
-                            .map(fmt_uptime)
-                            .unwrap_or_else(|| "—".to_string()),
-                    ),
-                    ("SITZUNG", session_label(&snap.os.session).to_string()),
-                    ("BOOTMODUS", snap.os.boot_mode.clone()),
-                    ("SECURE BOOT", secure_boot.to_string()),
-                    ("SYSTEMD", snap.os.systemd.clone()),
-                    (
-                        "PAKETE",
-                        match snap.packages.installed {
-                            Some(count) => format!("{count} installiert"),
-                            None => "—".to_string(),
-                        },
-                    ),
-                    (
-                        "UPDATES",
-                        match snap.packages.updates {
-                            Some(0) => "aktuell".to_string(),
-                            Some(count) => format!("{count} verfügbar"),
-                            None => "—".to_string(),
-                        },
-                    ),
-                    (
-                        "PAKETSTAND",
-                        snap.packages
-                            .last_sync
-                            .map(fmt_age)
-                            .unwrap_or_else(|| "—".to_string()),
-                    ),
-                    (
-                        "AUR-HELFER",
-                        snap.packages
-                            .aur_helper
-                            .clone()
-                            .unwrap_or_else(|| "nicht installiert".to_string()),
-                    ),
-                    (
-                        "FARBSCHEMA",
-                        if snap.settings.color_scheme.is_empty() {
-                            "KDE-Standard".to_string()
-                        } else {
-                            snap.settings.color_scheme.clone()
-                        },
-                    ),
-                ] {
-                    ui::kv(ui, label, &value);
-                }
-            });
+            basis(cc, ui);
         }
     });
 
     ui.add_space(ui::GAP);
+    quick_presets(cc, ui);
+    ui.add_space(ui::GAP);
 
-    // --- Prozessor und Speicher ------------------------------------------
+    ui::grid(ui, &[1.0, 1.0, 1.0, 1.0], |ui, column| {
+        quick_actions(cc, ui, column);
+    });
+
+    ui.add_space(ui::GAP);
+
     ui::grid(ui, &[1.0, 1.0], |ui, column| {
         if column == 0 {
-            ui::panel_titled(ui, "Prozessor", "", |ui| {
-                ui::kv(ui, "MODELL", &snap.cpu.model);
-                ui::kv(
-                    ui,
-                    "KERNE / THREADS",
-                    &match (snap.cpu.cores, snap.cpu.threads) {
-                        (Some(cores), Some(threads)) => format!("{cores} / {threads}"),
-                        _ => "—".to_string(),
-                    },
-                );
-                ui::kv(ui, "GOVERNOR", &snap.cpu.governor);
-                ui::kv(ui, "EPP", &snap.cpu.epp);
-                ui::kv(ui, "TAKT", &snap.cpu.freq_text());
-                ui::kv(ui, "TEMPERATUR", &snap.cpu.temp_text());
-                if let Some(load) = snap.cpu.load {
-                    ui::kv(
-                        ui,
-                        "LAST 1/5/15",
-                        &format!("{:.2} · {:.2} · {:.2}", load[0], load[1], load[2]),
-                    );
-                }
-            });
+            services(ui, &snap);
         } else {
-            ui::panel_titled(ui, "Arbeitsspeicher", "kernel", |ui| {
-                ui::meter(
-                    ui,
-                    "RAM",
-                    &format!(
-                        "{} / {}",
-                        fmt_kb(snap.mem.used_kb()),
-                        fmt_kb(snap.mem.total_kb)
-                    ),
-                    snap.mem.ram_fraction(),
-                    load_color(snap.mem.ram_fraction()),
-                );
-                ui.add_space(14.0);
-                ui::meter(
-                    ui,
-                    "SWAP / ZRAM",
-                    &if snap.mem.swap_total_kb > 0 {
-                        format!(
-                            "{} / {}",
-                            fmt_kb(snap.mem.swap_total_kb.saturating_sub(snap.mem.swap_free_kb)),
-                            fmt_kb(snap.mem.swap_total_kb)
-                        )
-                    } else {
-                        "kein Swap aktiv".to_string()
-                    },
-                    snap.mem.swap_fraction(),
-                    theme::INFO,
-                );
-                if !snap.mem.zram.is_empty() {
-                    ui.add_space(12.0);
-                    ui::hairline(ui);
-                    ui.add_space(10.0);
-                    ui::kv(ui, "ZRAM", &snap.mem.zram);
-                }
-            });
+            system(ui, &snap);
         }
     });
+}
 
-    ui.add_space(ui::GAP);
-
-    // --- Grafik -----------------------------------------------------------
-    ui::panel_titled(
-        ui,
-        "Grafik",
-        &format!("{} ICD", snap.vulkan.icds.len()),
-        |ui| {
-            if snap.gpus.is_empty() {
-                ui::hint(
-                    ui,
-                    "Keine GPU über lspci gefunden. Auf anderen Systemen als Playforge Linux \
-                 bleibt diese Anzeige leer.",
-                );
-                return;
-            }
-            for gpu in &snap.gpus {
-                ui.horizontal(|ui| {
-                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-                    crate::icons::paint(ui.painter(), rect, Icon::Monitor, theme::ACCENT);
-                    ui.label(
-                        RichText::new(&gpu.name)
-                            .font(theme::sans(12.5))
-                            .color(theme::TEXT),
-                    );
-                    if let Some(vendor) = gpu.vendor {
-                        ui::badge(ui, vendor.label(), vendor.color());
-                    }
-                    if let Some(driver) = &gpu.driver {
-                        ui::badge(ui, driver, theme::OK);
-                    }
-                });
-            }
-            ui.add_space(10.0);
-            ui::hairline(ui);
-            ui.add_space(10.0);
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
-                for icd in &snap.vulkan.icds {
-                    ui::badge(ui, icd, theme::ACCENT);
-                }
-                if snap.vulkan.lib32 {
-                    ui::badge(ui, "lib32-Vulkan", theme::OK);
-                }
-                if snap.gaming.lact {
-                    ui::badge(ui, "LACT", theme::INFO);
-                }
-            });
-        },
-    );
-
-    ui.add_space(ui::GAP);
-
-    // --- Schnellaktionen --------------------------------------------------
-    ui::panel_titled(ui, "Schnellaktionen", "", |ui| {
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
-            if ui::primary(ui, "Diagnose starten").clicked() {
-                cc.tab = Tab::Diagnose;
-                cc.start_doctor();
-            }
-            if ui::ghost(ui, "Theme neu anwenden").clicked() {
-                cc.apply_theme();
-            }
-            if ui::icon_button(ui, Icon::Refresh, "Neu einlesen", theme::ACCENT).clicked() {
-                cc.schedule_refresh();
-            }
+fn readiness(ui: &mut egui::Ui, snap: &crate::model::Snapshot) {
+    let status = &snap.system_update;
+    ui::panel_titled(ui, "Spielbereitschaft", "steam · gamemode · mangohud", |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
+            ui::chip(ui, snap.gaming.steam, "Steam");
+            ui::chip(ui, snap.gaming.gamemode, "GameMode");
+            ui::chip(ui, snap.gaming.mangohud, "MangoHud");
+            ui::chip(ui, snap.gaming.gamescope, "Gamescope");
+            ui::chip(ui, snap.gaming.lutris, "Lutris");
+            ui::chip(ui, snap.gaming.goverlay, "Goverlay");
+            ui::chip(ui, snap.gaming.wine, "Wine");
+            ui::chip(ui, snap.gaming.lact, "LACT");
         });
+
         ui.add_space(12.0);
         ui::hairline(ui);
         ui.add_space(10.0);
-        ui.horizontal(|ui| {
-            ui::mono_label(ui, "PLAYFORGE CONTROL CENTER 1.0", theme::FAINT, 9.0);
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui::mono_label(
-                    ui,
-                    "SYSTEMÄNDERUNGEN NUR MIT ADMINISTRATORRECHTEN",
-                    theme::FAINT,
-                    9.0,
-                );
-            });
-        });
+
+        if status.update_available {
+            ui::notice(
+                ui,
+                Icon::Refresh,
+                theme::ACCENT,
+                &format!(
+                    "Neue Playforge-Systemdateien: {} → {}",
+                    status.installed.as_deref().unwrap_or("unbekannt"),
+                    status.available.as_deref().unwrap_or("neu")
+                ),
+            );
+        } else if status.installed.is_some() {
+            ui::notice(
+                ui,
+                Icon::Check,
+                theme::OK,
+                &format!(
+                    "Playforge {} installiert – Systemdateien sind aktuell.",
+                    status.installed.as_deref().unwrap_or("")
+                ),
+            );
+        } else {
+            ui::hint(ui, "Noch keine Version gemeldet. Unter Updates prüfen.");
+        }
     });
 }
 
-fn short_kernel(kernel: &str) -> String {
-    if kernel.is_empty() {
-        "—".to_string()
-    } else {
-        truncate(kernel, 18)
+fn basis(cc: &ControlCenter, ui: &mut egui::Ui) {
+    let kernel = cc
+        .snapshot
+        .as_ref()
+        .map(|snap| snap.os.kernel.clone())
+        .unwrap_or_else(|| "—".to_string());
+    let facts = cc.arch.facts.clone();
+
+    ui::panel_titled(ui, "Arch-Basis", "kernel · keyring · spiegel", |ui| {
+        ui::kv(ui, "kernel", &kernel);
+        if let Some(facts) = &facts {
+            ui::kv(ui, "arch", &facts.arch);
+            ui::kv(
+                ui,
+                "keyring",
+                facts.keyring.as_deref().unwrap_or("unbekannt"),
+            );
+            ui::kv(
+                ui,
+                "spiegelliste",
+                &match facts.mirror_days {
+                    Some(days) => format!("{days} Tage alt"),
+                    None => "unbekannt".to_string(),
+                },
+            );
+            ui.add_space(8.0);
+            if facts.reboot {
+                ui::badge(ui, "Neustart offen", theme::WARN);
+            } else {
+                ui::badge(ui, "kein Neustart nötig", theme::OK);
+            }
+        } else {
+            ui::hint(ui, "Arch-Daten werden gelesen …");
+        }
+    });
+}
+
+fn quick_presets(cc: &mut ControlCenter, ui: &mut egui::Ui) {
+    let current = cc.profile_choice.clone();
+    let mut choice: Option<&'static str> = None;
+
+    ui::panel_titled(ui, "Presets", "ein klick · viele werte", |ui| {
+        ui::hint(
+            ui,
+            "Setzt Leistung, HUD, shader-Cache und Kernel-Parameter in einem Zug.",
+        );
+        ui.add_space(10.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
+            for preset in crate::presets::ALL.iter() {
+                let active = crate::presets::profile_matches(preset.id, &current);
+                ui.allocate_ui(Vec2::new(186.0, 0.0), |ui| {
+                    if ui::preset_tile(ui, preset.name, preset.tag, preset.desc, active).clicked() {
+                        choice = Some(preset.id);
+                    }
+                });
+            }
+        });
+    });
+
+    if let Some(id) = choice {
+        cc.apply_preset(id);
     }
 }
 
-fn session_label(session: &str) -> &str {
-    match session {
-        "wayland" => "Wayland",
-        "x11" => "X11",
-        "tty" => "Konsole",
-        other => other,
+fn quick_actions(cc: &mut ControlCenter, ui: &mut egui::Ui, column: usize) {
+    let mut go: Option<usize> = None;
+    match column {
+        0 => {
+            if ui::action_tile(
+                ui,
+                Icon::Refresh,
+                "System aktualisieren",
+                "pacman, Flatpak und Playforge-Dateien auf den neuesten Stand.",
+                theme::ACCENT,
+            )
+            .clicked()
+            {
+                go = Some(0);
+            }
+        }
+        1 => {
+            if ui::action_tile(
+                ui,
+                Icon::Cpu,
+                "GitHub-Updates",
+                "Releases laden, prüfen und direkt aus der App installieren.",
+                theme::STEEL,
+            )
+            .clicked()
+            {
+                go = Some(1);
+            }
+        }
+        2 => {
+            if ui::action_tile(
+                ui,
+                Icon::Gamepad,
+                "Spiel starten",
+                "Startoptionen mit GameMode, MangoHud und Gamescope bauen.",
+                theme::ACCENT,
+            )
+            .clicked()
+            {
+                go = Some(2);
+            }
+        }
+        _ => {
+            if ui::action_tile(
+                ui,
+                Icon::Shield,
+                "Systemcheck",
+                "playforge-doctor prüft Treiber, Vulkan, 32-Bit und Tuning.",
+                theme::OK,
+            )
+            .clicked()
+            {
+                go = Some(3);
+            }
+        }
     }
+
+    if let Some(index) = go {
+        match index {
+            0 => cc.tab = Tab::Updates,
+            1 => {
+                cc.tab = Tab::Updates;
+                cc.github.start_fetch();
+            }
+            2 => cc.tab = Tab::Gaming,
+            _ => cc.tab = Tab::Diagnose,
+        }
+    }
+}
+
+fn services(ui: &mut egui::Ui, snap: &crate::model::Snapshot) {
+    ui::panel_titled(ui, "Dienste", "systemd", |ui| {
+        if snap.services.is_empty() {
+            ui::hint(ui, "Keine Dienste gemeldet.");
+            return;
+        }
+        for service in snap.services.iter().take(6) {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(ui::truncate(&service.label, 22))
+                        .font(theme::sans(12.0))
+                        .color(theme::TEXT),
+                );
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui::badge(ui, service.state.label(), service.state.color());
+                });
+            });
+        }
+    });
+}
+
+fn system(ui: &mut egui::Ui, snap: &crate::model::Snapshot) {
+    ui::panel_titled(ui, "System", "os · session · laufzeit", |ui| {
+        ui::kv(ui, "Distribution", &snap.os.distro);
+        ui::kv(ui, "Kernel", &snap.os.kernel);
+        ui::kv(ui, "Sitzung", &snap.os.session);
+        ui::kv(ui, "Start", &snap.os.boot_mode);
+        ui::kv(
+            ui,
+            "Laufzeit",
+            &snap
+                .os
+                .uptime_secs
+                .map(fmt_uptime)
+                .unwrap_or_else(|| "—".to_string()),
+        );
+        ui::kv(ui, "Hostname", &snap.os.hostname);
+        if let Some(checked) = snap.system_update.checked {
+            ui::kv(ui, "Update-Prüfung", &fmt_age(checked));
+        }
+    });
 }

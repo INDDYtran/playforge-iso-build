@@ -79,6 +79,10 @@ lib32-mangohud
 goverlay
 vkd3d
 lib32-vkd3d
+ananicy-cpp
+corectrl
+irqbalance
+lib32-vulkan-mesa-layers
 
 # --- Werkzeuge ---
 git

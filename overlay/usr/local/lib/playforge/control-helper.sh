@@ -499,6 +499,112 @@ EOF
             *) die "Unbekannter Modus: $1" ;;
         esac
         ;;
+    kernel)
+        [[ $# -eq 1 ]] || die "kernel <linux|linux-zen|linux-lts>"
+        case "$1" in
+            linux | linux-zen | linux-lts) ;;
+            *) die "Unbekannter Kernel: $1" ;;
+        esac
+        pacman -S --noconfirm --needed "$1" "$1-headers" || die "Kernel $1 konnte nicht installiert werden."
+        mkinitcpio -P || die "Initramfs konnte nicht gebaut werden."
+        printf 'Kernel %s installiert; beim nächsten Start aktiv.
+' "$1"
+        ;;
+    keyring)
+        pacman -Sy --noconfirm --needed archlinux-keyring || die "Keyring konnte nicht erneuert werden."
+        printf 'archlinux-keyring ist aktuell.
+'
+        ;;
+    mirrors)
+        command -v reflector >/dev/null 2>&1 || die "reflector fehlt."
+        reflector --latest 20 --protocol https --sort rate --save /etc/pacman.d/mirrorlist ||
+            die "reflector meldete einen Fehler."
+        printf 'Spiegelliste erneuert.
+'
+        ;;
+    initramfs)
+        mkinitcpio -P || die "mkinitcpio meldete einen Fehler."
+        printf 'Initramfs neu gebaut.
+'
+        ;;
+    update-archive)
+        [[ $# -eq 1 ]] || die "update-archive <verzeichnis>"
+        dir="$1"
+        case "$dir" in
+            /home/*/.cache/playforge/release-* | /root/.cache/playforge/release-*) ;;
+            *) die "Unzulässiger Pfad: $dir" ;;
+        esac
+        [[ -d "$dir" ]] || die "Verzeichnis fehlt: $dir"
+        for file in playforge-update.version playforge-update.version.sig \
+            playforge-update.tar.gz playforge-update.tar.gz.sha256 playforge-update.tar.gz.sig; do
+            [[ -f "$dir/$file" ]] || die "Datei fehlt: $file"
+        done
+        chown -R root:root "$dir" 2>/dev/null || true
+        PLAYFORGE_UPDATE_BASE="file://$dir" exec /usr/local/bin/playforge-update --apply --force
+        ;;
+    update-rollback)
+        exec /usr/local/bin/playforge-update --rollback
+        ;;
+    preset-apply)
+        [[ $# -eq 1 ]] || die "preset-apply <competitive|balanced|cinematic|quiet|handheld>"
+        case "$1" in
+            competitive | balanced | cinematic | quiet | handheld) ;;
+            *) die "Unbekanntes Preset: $1" ;;
+        esac
+        printf '== Playforge-Preset: %s ==\n' "$1"
+        case "$1" in
+            competitive)
+                "$0" profile performance
+                "$0" cpu performance performance
+                "$0" shader-cache 16G
+                "$0" gamemode desiredgov=performance renice=10 softrealtime=auto inhibit_screensaver=1 reaper_freq=5
+                "$0" mangohud compact
+                "$0" sysctl vm.swappiness=10 vm.vfs_cache_pressure=50 vm.max_map_count=2147483642 fs.inotify.max_user_watches=1048576
+                "$0" io-scheduler mq-deadline
+                "$0" graphics-env MESA_GLTHREAD=true AMD_VULKAN_ICD=RADV RADV_PERFTEST=gpl
+                ;;
+            balanced)
+                "$0" profile balanced
+                "$0" cpu schedutil balance_power
+                "$0" shader-cache 12G
+                "$0" gamemode desiredgov=powersave renice=5 softrealtime=auto inhibit_screensaver=1 reaper_freq=5
+                "$0" mangohud standard
+                "$0" sysctl vm.swappiness=60
+                "$0" io-scheduler mq-deadline
+                "$0" graphics-env MESA_GLTHREAD=true AMD_VULKAN_ICD=RADV
+                ;;
+            cinematic)
+                "$0" profile performance
+                "$0" cpu performance performance
+                "$0" shader-cache 32G
+                "$0" gamemode desiredgov=performance renice=10 softrealtime=auto inhibit_screensaver=1 reaper_freq=5
+                "$0" mangohud detailed
+                "$0" sysctl vm.swappiness=10 vm.max_map_count=2147483642
+                "$0" graphics-env MESA_GLTHREAD=true AMD_VULKAN_ICD=RADV RADV_PERFTEST=gpl
+                ;;
+            quiet)
+                "$0" profile reset
+                "$0" cpu powersave power
+                "$0" shader-cache 4G
+                "$0" gamemode desiredgov=powersave renice=0 softrealtime=off inhibit_screensaver=0 reaper_freq=0
+                "$0" mangohud off
+                "$0" sysctl vm.swappiness=100
+                "$0" io-scheduler bfq
+                "$0" graphics-env MESA_GLTHREAD=false AMD_VULKAN_ICD=RADV
+                ;;
+            handheld)
+                "$0" profile balanced
+                "$0" cpu schedutil balance_power
+                "$0" shader-cache 8G
+                "$0" gamemode desiredgov=powersave renice=5 softrealtime=auto inhibit_screensaver=1 reaper_freq=5
+                "$0" mangohud compact
+                "$0" sysctl vm.swappiness=100
+                "$0" io-scheduler kyber
+                "$0" graphics-env MESA_GLTHREAD=true AMD_VULKAN_ICD=RADV
+                ;;
+        esac
+        printf 'Preset %s angewendet.\n' "$1"
+        ;;
     *)
         usage
         exit 2

@@ -1,8 +1,11 @@
-//! Designsytem «ASCII Brutal» – Brutalismus, Arch-Blau und tiefes Schwarz.
+//! Designsytem «Red Sector» – Brutalismus in Schwarz, Grau und Rot.
 //!
-//! Grundfläche ist reines Schwarz (#000). Karten sind schwarze Blöcke mit
-//! einer harten 1-px-Kante und Eckmarken; es gibt keine Rundungen. Der einzige
-//! Akzent ist Arch-Blau (#1793D1), Status tragen eigene Signalfarben.
+//! Grundfläche ist tiefes Schwarz, Karten sind Graphitblöcke mit harter
+//! 1-px-Kante. Einziger Akzent ist Signalrot; Grau trägt die Struktur,
+//! Status tragen eigene Signalfarben.
+//!
+//! Rundungen bleiben knapp: 6 px auf Karten, 4 px innen, 3 px an Knöpfen.
+//! Genug, dass nichts bricht – zu wenig für Weichspüler.
 //!
 //! Typografie in drei Rollen:
 //! * `display` – Geist Mono: Überschriften und Kennzahlen, terminalartig
@@ -17,62 +20,63 @@ use eframe::egui::{
 };
 
 // --------------------------------------------------------------- Flächen
-/// Grundfläche des Fensters: reines Schwarz.
-pub const INK: Color32 = Color32::BLACK;
-/// Kartenfläche, einen Hauch über Schwarz.
-pub const PANEL: Color32 = Color32::from_rgb(6, 6, 6);
-/// Erhöhte Fläche (Knöpfe, Hover, Zeilen).
-pub const RAISED: Color32 = Color32::from_rgb(16, 16, 16);
-/// Eingelassene Fläche für Code und Protokolle.
-pub const WELL: Color32 = Color32::BLACK;
+pub const INK: Color32 = Color32::from_rgb(5, 5, 6);
+pub const PANEL: Color32 = Color32::from_rgb(11, 11, 13);
+pub const RAISED: Color32 = Color32::from_rgb(20, 20, 23);
+pub const WELL: Color32 = Color32::from_rgb(8, 8, 10);
 
 // --------------------------------------------------------------- Linien
-/// Harte 1-px-Kante statt Glas.
-pub const HAIRLINE: Color32 = Color32::from_rgb(42, 42, 42);
-pub const HAIRLINE_STRONG: Color32 = Color32::from_rgb(74, 74, 74);
-/// Äußere Eckmarken einer Karte.
-pub const RING: Color32 = Color32::from_rgb(74, 74, 74);
-/// Sehr leichte Füllung (Chips, Badges).
-pub const GLASS: Color32 = Color32::from_rgb(10, 10, 10);
+pub const HAIRLINE: Color32 = Color32::from_rgb(36, 36, 42);
+pub const HAIRLINE_STRONG: Color32 = Color32::from_rgb(58, 58, 66);
+pub const RING: Color32 = Color32::from_rgb(74, 74, 84);
+pub const GLASS: Color32 = Color32::from_rgb(16, 16, 19);
+pub const STEEL: Color32 = Color32::from_rgb(198, 198, 206);
 
 // --------------------------------------------------------------- Text
-pub const TEXT: Color32 = Color32::from_rgb(242, 242, 236);
-pub const MUTED: Color32 = Color32::from_rgb(154, 154, 146);
-pub const FAINT: Color32 = Color32::from_rgb(94, 94, 88);
+pub const TEXT: Color32 = Color32::from_rgb(244, 243, 239);
+pub const MUTED: Color32 = Color32::from_rgb(160, 160, 168);
+pub const FAINT: Color32 = Color32::from_rgb(106, 106, 116);
 
 // --------------------------------------------------------------- Signale
-/// Einziger Akzent: Arch-Blau.
-pub const ACCENT: Color32 = Color32::from_rgb(23, 147, 209);
-pub const OK: Color32 = Color32::from_rgb(55, 224, 138);
-pub const WARN: Color32 = Color32::from_rgb(255, 197, 61);
-pub const ERROR: Color32 = Color32::from_rgb(255, 90, 74);
-pub const INFO: Color32 = Color32::from_rgb(127, 212, 255);
+pub const ACCENT: Color32 = Color32::from_rgb(255, 43, 43);
+pub const ACCENT_DEEP: Color32 = Color32::from_rgb(158, 16, 16);
+pub const OK: Color32 = Color32::from_rgb(47, 224, 139);
+pub const WARN: Color32 = Color32::from_rgb(255, 195, 61);
+pub const ERROR: Color32 = Color32::from_rgb(255, 82, 82);
+pub const INFO: Color32 = Color32::from_rgb(143, 163, 184);
 
 // --------------------------------------------------------------- Kanten
-pub const CARD_RADIUS: u8 = 0;
-pub const INNER_RADIUS: u8 = 0;
+pub const CARD_RADIUS: u8 = 6;
+pub const INNER_RADIUS: u8 = 4;
+pub const BUTTON_RADIUS: u8 = 3;
 
 const DISPLAY: &str = "display";
 const SANS: &str = "geist";
 
-/// Terminal-Schrift für Titel und Kennzahlen.
 pub fn display(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name(DISPLAY.into()))
 }
 
-/// Fließtext-Schrift.
 pub fn sans(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name(SANS.into()))
 }
 
-/// Technische Schrift für Daten, Tabellen und Code.
 pub fn mono(size: f32) -> FontId {
     FontId::new(size, FontFamily::Monospace)
 }
 
-/// Setzt Alpha auf eine deckende Farbe.
 pub fn alpha(color: Color32, a: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), a)
+}
+
+pub fn mix(from: Color32, to: Color32, t: f32) -> Color32 {
+    let t = t.clamp(0.0, 1.0);
+    let lerp = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
+    Color32::from_rgb(
+        lerp(from.r(), to.r()),
+        lerp(from.g(), to.g()),
+        lerp(from.b(), to.b()),
+    )
 }
 
 fn fonts() -> FontDefinitions {
@@ -92,10 +96,7 @@ fn fonts() -> FontDefinitions {
     );
 
     let mono = vec!["geist-mono".to_owned(), "Hack".to_owned()];
-    let sans = vec![
-        "geist".to_owned(),
-        "Ubuntu-Light".to_owned(),
-    ];
+    let sans = vec!["geist".to_owned(), "Ubuntu-Light".to_owned()];
 
     fonts
         .families
@@ -121,11 +122,11 @@ pub fn install(ctx: &egui::Context) {
     visuals.extreme_bg_color = WELL;
     visuals.faint_bg_color = RAISED;
     visuals.window_stroke = Stroke::new(1.0_f32, HAIRLINE_STRONG);
-    visuals.window_corner_radius = CornerRadius::ZERO;
-    visuals.menu_corner_radius = CornerRadius::ZERO;
-    visuals.selection.bg_fill = ACCENT;
-    visuals.selection.stroke = Stroke::new(1.0_f32, INK);
-    visuals.hyperlink_color = INFO;
+    visuals.window_corner_radius = CornerRadius::same(CARD_RADIUS);
+    visuals.menu_corner_radius = CornerRadius::same(INNER_RADIUS);
+    visuals.selection.bg_fill = alpha(ACCENT, 90);
+    visuals.selection.stroke = Stroke::new(1.0_f32, TEXT);
+    visuals.hyperlink_color = ACCENT;
     visuals.striped = false;
 
     for widget in [
@@ -135,7 +136,7 @@ pub fn install(ctx: &egui::Context) {
         &mut visuals.widgets.active,
         &mut visuals.widgets.open,
     ] {
-        widget.corner_radius = CornerRadius::ZERO;
+        widget.corner_radius = CornerRadius::same(BUTTON_RADIUS);
     }
 
     visuals.widgets.noninteractive.bg_fill = PANEL;
@@ -149,8 +150,8 @@ pub fn install(ctx: &egui::Context) {
     visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT);
     visuals.widgets.inactive.expansion = 0.0;
 
-    visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(24, 24, 24);
-    visuals.widgets.hovered.bg_fill = Color32::from_rgb(24, 24, 24);
+    visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(30, 30, 34);
+    visuals.widgets.hovered.bg_fill = Color32::from_rgb(30, 30, 34);
     visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, ACCENT);
     visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, TEXT);
     visuals.widgets.hovered.expansion = 0.0;
