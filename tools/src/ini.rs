@@ -111,6 +111,8 @@ key = 1
         assert!(out.contains("[custom]\nkey = 1\n"));
     }
 
+    /// Wie im bisherigen `awk`: Fehlt der Schlüssel, wird er unmittelbar vor
+    /// der nächsten Abschnittszeile eingefügt – Leerzeilen davor bleiben stehen.
     #[test]
     fn ergaenzt_fehlenden_schluessel_am_sektionsende() {
         let out = set_ini_value(GAMEMODE, "general", "softrealtime", "auto");
@@ -118,8 +120,8 @@ key = 1
 [general]
 renice = 0
 desiredgov = powersave
-softrealtime = auto
 
+softrealtime = auto
 [custom]
 key = 1
 ";

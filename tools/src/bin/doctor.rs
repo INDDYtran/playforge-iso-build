@@ -1,6 +1,6 @@
 //! Systemdiagnose für Gaming – Ersatz für `playforge-doctor`.
 
-use std::io::{IsTerminal, Write};
+use std::io::IsTerminal;
 use std::path::Path;
 use std::process::Command;
 
