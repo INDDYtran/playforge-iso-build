@@ -144,7 +144,7 @@ pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
             ui.add_space(4.0);
             ui::mono_label(
                 ui,
-                "ÄNDERUNGEN LAUFEN ÜBER /usr/local/lib/playforge/control-helper.sh",
+                "ÄNDERUNGEN LAUFEN ÜBER /usr/local/bin/playforge-helper",
                 theme::FAINT,
                 9.0,
             );

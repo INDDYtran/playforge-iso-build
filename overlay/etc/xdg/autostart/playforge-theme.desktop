@@ -2,7 +2,7 @@
 Type=Application
 Name=Playforge Theme
 Comment=Wendet das Playforge-Theme beim ersten Login an
-Exec=/usr/local/lib/playforge/apply-user-theme.sh
+Exec=/usr/local/bin/playforge-theme
 Icon=playforge
 Terminal=false
 NoDisplay=true

@@ -55,6 +55,15 @@ runuser -u builder -- env HOME=/home/builder CARGO_HOME=/home/builder/.cargo \
 fb="$repo_dir/file-browser/target/release/playforge-files"
 [[ -x "$fb" ]] || die "Dateibrowser-Binary fehlt nach dem Build."
 
+msg "Baue Systemwerkzeuge"
+runuser -u builder -- env HOME=/home/builder CARGO_HOME=/home/builder/.cargo \
+    bash -c "cd '$repo_dir/tools' && cargo build --release --locked"
+for tool in playforge-helper playforge-tweaks playforge-snapshot playforge-rollback \
+    playforge-run playforge-doctor playforge-proton playforge-repo-enable playforge-theme; do
+    [[ -x "$repo_dir/tools/target/release/$tool" ]] ||
+        die "Werkzeug-Binary fehlt nach dem Build: $tool"
+done
+
 msg "Stelle Paketinhalte zusammen"
 PLAYFORGE_CONTROL_CENTER="$cc" PLAYFORGE_FILE_BROWSER="$fb" \
     bash "$repo_dir/packaging/pacman/stage.sh"

@@ -13,6 +13,7 @@ base="$repo_dir/packaging/pacman"
 overlay="$repo_dir/overlay"
 cc="${PLAYFORGE_CONTROL_CENTER:-}"
 fb="${PLAYFORGE_FILE_BROWSER:-}"
+tdir="${PLAYFORGE_TOOLS_DIR:-$repo_dir/tools/target/release}"
 
 die() {
     printf 'Fehler: %s\n' "$*" >&2
@@ -39,6 +40,12 @@ mkdir -p \
     "$tools/etc"
 
 cp -a -- "$overlay/usr/local/bin/." "$tools/usr/local/bin/"
+# Die Systemwerkzeuge sind Binaries und werden nicht aus overlay/ kopiert.
+for tool in playforge-helper playforge-tweaks playforge-snapshot playforge-rollback \
+    playforge-run playforge-doctor playforge-proton playforge-repo-enable playforge-theme; do
+    [[ -f "$tdir/$tool" ]] || die "Werkzeug-Binary fehlt: $tdir/$tool"
+    install -Dm0755 "$tdir/$tool" "$tools/usr/local/bin/$tool"
+done
 cp -a -- "$overlay/usr/local/lib/playforge" "$tools/usr/local/lib/"
 cp -a -- "$overlay/usr/local/share/playforge/packages.target" "$tools/usr/local/share/playforge/"
 cp -a -- "$overlay/usr/local/share/playforge/signing" "$tools/usr/local/share/playforge/"

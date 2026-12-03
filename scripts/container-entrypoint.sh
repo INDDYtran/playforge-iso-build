@@ -18,6 +18,7 @@ if [[ "${PLAYFORGE_JOB:-iso}" == "payload" ]]; then
 
     bash scripts/build-control-center.sh
     bash scripts/build-file-browser.sh
+    bash scripts/build-tools.sh
     bash scripts/pack-update.sh
     exit 0
 fi

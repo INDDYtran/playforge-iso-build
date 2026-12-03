@@ -1,0 +1,60 @@
+[package]
+name = "playforge-tools"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.81"
+description = "Playforge – Systemwerkzeuge (Ersatz für die bisherigen Bash-Skripte)"
+license = "GPL-2.0-or-later"
+
+# Bewusst ohne Abhängigkeiten: Der Build läuft mit `--locked` und ohne
+# Netzwerkzugriff im Builder-Container. Alles, was ein eigenes Protokoll
+# braucht (HTTP, Signaturen, Pakete), geht wie bisher über die Werkzeuge des
+# Systems – nur eben ohne Bash dazwischen.
+[dependencies]
+
+[lib]
+name = "playforge_tools"
+path = "src/lib.rs"
+
+[[bin]]
+name = "playforge-helper"
+path = "src/bin/helper.rs"
+
+[[bin]]
+name = "playforge-tweaks"
+path = "src/bin/tweaks.rs"
+
+[[bin]]
+name = "playforge-snapshot"
+path = "src/bin/snapshot.rs"
+
+[[bin]]
+name = "playforge-rollback"
+path = "src/bin/rollback.rs"
+
+[[bin]]
+name = "playforge-run"
+path = "src/bin/run.rs"
+
+[[bin]]
+name = "playforge-doctor"
+path = "src/bin/doctor.rs"
+
+[[bin]]
+name = "playforge-proton"
+path = "src/bin/proton.rs"
+
+[[bin]]
+name = "playforge-repo-enable"
+path = "src/bin/repo_enable.rs"
+
+[[bin]]
+name = "playforge-theme"
+path = "src/bin/theme.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

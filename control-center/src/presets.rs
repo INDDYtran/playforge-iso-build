@@ -1,6 +1,6 @@
 //! Eingebaute Presets: je ein Bündel validierter Einstellungen.
 //!
-//! Die Werte müssen zu `preset-apply` in control-helper.sh passen – dort
+//! Die Werte müssen zu `preset-apply` in playforge-helper passen – dort
 //! laufen sie durch dieselben Prüfungen wie eine manuelle Änderung.
 
 pub struct Preset {

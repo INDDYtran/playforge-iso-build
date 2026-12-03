@@ -1,7 +1,7 @@
 //! Privilegierte Aktionen.
 //!
 //! Das Control Center schreibt selbst nie nach `/etc`. Alle Änderungen laufen
-//! über `/usr/local/lib/playforge/control-helper.sh`, ein Bash-Skript mit fester
+//! über `/usr/local/bin/playforge-helper`, ein Programm mit fester
 //! Befehlsliste, das nach Administratorrechten fragt (pkexec).
 
 use std::io::{BufRead, BufReader, Read};
@@ -12,7 +12,7 @@ use std::thread;
 
 use crate::system::have;
 
-pub const HELPER: &str = "/usr/local/lib/playforge/control-helper.sh";
+pub const HELPER: &str = "/usr/local/bin/playforge-helper";
 
 #[derive(Clone, Debug)]
 pub struct ActionResult {

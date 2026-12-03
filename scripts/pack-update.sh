@@ -74,6 +74,16 @@ cp -a "$repo_dir/overlay/." "$payload/"
 rm -f -- "$payload/etc/pacman.conf"
 install -Dm0755 "$binary" "$payload/usr/local/bin/playforge-control-center"
 install -Dm0755 "$files_binary" "$payload/usr/local/bin/playforge-files"
+
+# Systemwerkzeuge (Rust) – sie ersetzen die früheren Bash-Helfer aus dem
+# Overlay und müssen deshalb mit ins Archiv.
+tools_dir="${PLAYFORGE_TOOLS_DIR:-$repo_dir/tools/target/release}"
+for tool in playforge-helper playforge-tweaks playforge-snapshot playforge-rollback \
+    playforge-run playforge-doctor playforge-proton playforge-repo-enable playforge-theme; do
+    [[ -f "$tools_dir/$tool" ]] ||
+        die "Werkzeug-Binary fehlt: $tools_dir/$tool. Erst scripts/build-tools.sh ausführen."
+    install -Dm0755 "$tools_dir/$tool" "$payload/usr/local/bin/$tool"
+done
 mkdir -p "$payload/etc/playforge"
 printf '%s\n' "$version" >"$payload/etc/playforge/version"
 

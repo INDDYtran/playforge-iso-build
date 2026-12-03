@@ -137,9 +137,15 @@ if [[ -f "$splash_png" && -f "$profile_dir/syslinux/splash.png" ]]; then
     install -m 0644 "$splash_png" "$profile_dir/syslinux/splash.png"
 fi
 
-msg "Baue Control Center und Dateibrowser (Rust)"
+msg "Baue Control Center, Dateibrowser und Systemwerkzeuge (Rust)"
 cc_dir="$repo_dir/control-center"
 fb_dir="$repo_dir/file-browser"
+tools_dir="$repo_dir/tools"
+playforge_tools=(
+    playforge-helper playforge-tweaks playforge-snapshot playforge-rollback
+    playforge-run playforge-doctor playforge-proton playforge-repo-enable
+    playforge-theme
+)
 if command -v cargo >/dev/null 2>&1; then
     (cd "$cc_dir" && cargo build --release --locked)
     install -Dm0755 "$cc_dir/target/release/playforge-control-center" \
@@ -147,6 +153,12 @@ if command -v cargo >/dev/null 2>&1; then
     (cd "$fb_dir" && cargo build --release --locked)
     install -Dm0755 "$fb_dir/target/release/playforge-files" \
         "$profile_dir/airootfs/usr/local/share/playforge/overlay/usr/local/bin/playforge-files"
+    # Systemwerkzeuge: ersetzen die früheren Bash-Helfer im Overlay.
+    (cd "$tools_dir" && cargo build --release --locked)
+    for tool in "${playforge_tools[@]}"; do
+        install -Dm0755 "$tools_dir/target/release/$tool" \
+            "$profile_dir/airootfs/usr/local/share/playforge/overlay/usr/local/bin/$tool"
+    done
 else
     warn "cargo fehlt – Control Center und Dateibrowser werden nicht ins ISO aufgenommen."
     warn "Nachinstallieren mit 'pacman -S --needed rust' oder scripts/build-control-center.sh bzw. scripts/build-file-browser.sh nutzen."

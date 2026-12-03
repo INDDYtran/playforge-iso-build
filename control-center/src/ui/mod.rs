@@ -715,7 +715,7 @@ pub fn helper_notice(cc: &ControlCenter, ui: &mut Ui) {
         Icon::Warn,
         theme::WARN,
         "Systemänderungen sind nur unter Playforge Linux möglich – der Helfer \
-         /usr/local/lib/playforge/control-helper.sh ist nicht vorhanden. Anzeigen funktioniert weiterhin.",
+         /usr/local/bin/playforge-helper ist nicht vorhanden. Anzeigen funktioniert weiterhin.",
     );
     ui.add_space(12.0);
 }

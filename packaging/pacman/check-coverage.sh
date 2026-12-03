@@ -12,7 +12,17 @@ trap 'rm -rf -- "$tmp"' EXIT
 dummy="$tmp/playforge-control-center"
 printf '#!/bin/sh\nexit 0\n' >"$dummy"
 chmod 0755 "$dummy"
-PLAYFORGE_CONTROL_CENTER="$dummy" bash "$base/stage.sh" >/dev/null
+# Die Systemwerkzeuge sind Binaries; für die Zuordnungsprüfung genügen
+# Platzhalter mit den richtigen Namen.
+dummy_tools="$tmp/tools"
+mkdir -p "$dummy_tools"
+for tool in playforge-helper playforge-tweaks playforge-snapshot playforge-rollback \
+    playforge-run playforge-doctor playforge-proton playforge-repo-enable playforge-theme; do
+    printf '#!/bin/sh\nexit 0\n' >"$dummy_tools/$tool"
+    chmod 0755 "$dummy_tools/$tool"
+done
+PLAYFORGE_CONTROL_CENTER="$dummy" PLAYFORGE_TOOLS_DIR="$dummy_tools" \
+    bash "$base/stage.sh" >/dev/null
 
 {
     git -C "$repo_dir" ls-files overlay
@@ -27,7 +37,8 @@ PLAYFORGE_CONTROL_CENTER="$dummy" bash "$base/stage.sh" >/dev/null
 find "$base" -path '*/stage/*' -type f -printf '%P\n' |
     sed 's|^[^/]*/stage/||' |
     grep -v -e '^usr/local/bin/playforge-control-center$' \
-        -e '^usr/local/bin/playforge-files$' |
+        -e '^usr/local/bin/playforge-files$' \
+        -e '^usr/local/bin/playforge-\(helper\|tweaks\|snapshot\|rollback\|run\|doctor\|proton\|repo-enable\|theme\)$' |
     LC_ALL=C sort >"$tmp/staged"
 
 if ! diff -u "$tmp/all" "$tmp/staged" >"$tmp/diff"; then
