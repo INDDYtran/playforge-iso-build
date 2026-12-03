@@ -105,12 +105,16 @@ pub fn chmod(path: impl AsRef<Path>, mode: u32) -> bool {
 
 /// Kopiert eine Datei und setzt Rechte und Besitzer wie `install -m`.
 pub fn install(source: impl AsRef<Path>, target: impl AsRef<Path>, mode: u32) -> bool {
-    if let Some(parent) = target.as_ref().parent() {
+    let target = target.as_ref();
+    if let Some(parent) = target.parent() {
         if !mkdir_p(parent) {
             return false;
         }
     }
-    fs::copy(source, target).is_ok() && chmod(target, mode)
+    if fs::copy(source, target).is_err() {
+        return false;
+    }
+    chmod(target, mode)
 }
 
 /// Liest die effektive UID aus `/proc/self/status` – entspricht `$EUID`.
