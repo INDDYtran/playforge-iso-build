@@ -467,7 +467,12 @@ mod tests {
 
     #[test]
     fn entschaerft_pfade_und_namen() {
-        let out = redact("/home/gamer/log gamer auf gamerbox", "/home/gamer", "gamer", "gamerbox");
+        let out = redact(
+            "/home/gamer/log gamer auf spielrechner",
+            "/home/gamer",
+            "gamer",
+            "spielrechner",
+        );
         assert!(out.contains("<home>/log"));
         assert!(out.contains("<user> auf <host>"));
     }
