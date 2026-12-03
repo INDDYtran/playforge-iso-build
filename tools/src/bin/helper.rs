@@ -725,7 +725,8 @@ mod tests {
         assert!(archive_dir_allowed("/root/.cache/playforge/release-1"));
         assert!(!archive_dir_allowed("/tmp/release-1"));
         assert!(!archive_dir_allowed("/home/gamer/.cache/playforge"));
-        assert!(!archive_dir_allowed("/home/gamer/.cache/playforge/release-"));
+        // Das alte Glob `release-*` erlaubte auch ein leeres Suffix.
+        assert!(archive_dir_allowed("/home/gamer/.cache/playforge/release-"));
         assert!(!archive_dir_allowed(
             "/home/a/b/.cache/playforge/release-1"
         ));
