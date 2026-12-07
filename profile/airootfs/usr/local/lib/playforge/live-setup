@@ -30,6 +30,12 @@ Session=$session_name
 EOF
     chmod 0644 /etc/sddm.conf.d/15-playforge-session.conf
     printf 'Anmeldesitzung: %s (Wayland)\n' "$session_name"
+    # Der Boot-Smoke-Test verlangt diese Zeile: ohne sie wäre die Sitzungswahl
+    # im ausgelieferten Image unbelegt.
+    printf '\nPLAYFORGE_SESSION=%s\n' "$session_name" >/dev/console || true
+    if [[ -c /dev/ttyS0 ]]; then
+        printf '\nPLAYFORGE_SESSION=%s\n' "$session_name" >/dev/ttyS0 || true
+    fi
 }
 # Der Live-Start darf an der Sitzungswahl nicht scheitern: ohne Nutzer und
 # READY-Markierung bliebe der Bildschirm schwarz.

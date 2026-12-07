@@ -84,6 +84,11 @@ Konsole bleibt über `tty0` erhalten. Der Marker belegt, dass das Live-Setup
 (Overlay, Benutzer, Dienste) abgeschlossen wurde, nicht dass die grafische
 KDE-Sitzung oder GPU-Treiber funktionieren.
 
+Zusätzlich meldet `live-setup` die erkannte Wayland-Sitzung als
+`PLAYFORGE_SESSION=<name>` auf derselben Konsole. Fehlt diese Zeile, bricht
+der Test ab: dann wäre die Sitzungswahl im Image wirkungslos, etwa weil der
+Helfer nicht ausführbar ist.
+
 Im Container ist QEMU/OVMF bereits installiert. Auf einem Arch-Host direkt:
 
 ```bash

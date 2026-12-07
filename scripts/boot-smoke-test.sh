@@ -182,6 +182,14 @@ if (( ready == 0 )) && [[ -z "$failure" ]]; then
     failure="Timeout nach ${timeout}s: PLAYFORGE_LIVE_READY wurde nicht gesehen."
 fi
 
+# live-setup meldet die erkannte Wayland-Sitzung vor dem Marker. Fehlt die
+# Zeile, ist die Sitzungswahl im Image wirkungslos (z. B. Helfer nicht
+# ausführbar) – das soll den Build scheitern lassen, nicht still durchgehen.
+if (( ready )) && ! grep -qE 'PLAYFORGE_SESSION=[[:alnum:]_.-]+' "$log" 2>/dev/null; then
+    ready=0
+    failure="PLAYFORGE_SESSION fehlt: die Wayland-Sitzung wurde im Live-System nicht erkannt."
+fi
+
 if (( ready )); then
     printf 'OK: Live-System hat den Bereitschafts-Marker erreicht.\n'
     printf 'Serielles Protokoll: %s\n\n' "$log"
