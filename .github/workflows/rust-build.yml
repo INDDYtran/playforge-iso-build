@@ -91,7 +91,10 @@ jobs:
           set -Eeuo pipefail
           B=tools/target/release
           legacy=$(mktemp)
-          git show main:overlay/usr/local/bin/playforge-tweaks >"$legacy"
+          # Der Checkout ist flach und enthält nur den Branch; die alte Fassung
+          # liegt auf main.
+          git fetch --depth=1 origin main
+          git show FETCH_HEAD:overlay/usr/local/bin/playforge-tweaks >"$legacy"
           chmod 0755 "$legacy"
 
           n=100
