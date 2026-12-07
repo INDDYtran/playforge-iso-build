@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use playforge_tools::util;
+use playforge_tools::{snapshots, util};
 
 const DEFAULT_KEEP: u32 = 10;
 const DEFAULT_MOUNT: &str = "/run/playforge/btrfs";
@@ -107,7 +107,7 @@ fn main() {
     }
 
     if mode == "list" {
-        for name in list_snapshots(&snapdir) {
+        for name in snapshots::list(&snapdir) {
             println!("{name}");
         }
         return;
@@ -124,7 +124,7 @@ fn main() {
     }
 
     // Alte Snapshots aufräumen – nur unser eigenes Namensschema anfassen.
-    let mut vorhanden = list_snapshots(&snapdir);
+    let mut vorhanden = snapshots::list(&snapdir);
     vorhanden.sort();
     let ueberzaehlig = vorhanden.len().saturating_sub(keep as usize);
     for entry in vorhanden.into_iter().take(ueberzaehlig) {
@@ -150,55 +150,3 @@ Aufbewahrt werden die letzten 10 Snapshots
     );
 }
 
-/// Namen im Schema `JJJJMMTThhmmssZ-auto|manual`, aufsteigend sortiert.
-fn list_snapshots(snapdir: &str) -> Vec<String> {
-    let mut names: Vec<String> = Vec::new();
-    let entries = match std::fs::read_dir(snapdir) {
-        Ok(entries) => entries,
-        Err(_) => return names,
-    };
-    for entry in entries.flatten() {
-        if !entry.path().is_dir() {
-            continue;
-        }
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if is_snapshot_name(&name) {
-            names.push(name);
-        }
-    }
-    names.sort();
-    names
-}
-
-/// Entspricht `^[0-9]{8}T[0-9]{6}Z-(auto|manual)$`.
-fn is_snapshot_name(name: &str) -> bool {
-    let bytes = name.as_bytes();
-    if bytes.len() < 17 {
-        return false;
-    }
-    if !bytes[..8].iter().all(|b| b.is_ascii_digit()) || bytes[8] != b'T' {
-        return false;
-    }
-    if !bytes[9..15].iter().all(|b| b.is_ascii_digit()) || bytes[15] != b'Z' {
-        return false;
-    }
-    if bytes[16] != b'-' {
-        return false;
-    }
-    matches!(&name[17..], "auto" | "manual")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::is_snapshot_name;
-
-    #[test]
-    fn erkennt_eigene_namen() {
-        assert!(is_snapshot_name("20261122T120000Z-auto"));
-        assert!(is_snapshot_name("20261122T120000Z-manual"));
-        assert!(!is_snapshot_name("20261122T120000Z-other"));
-        assert!(!is_snapshot_name("2026112T120000Z-auto"));
-        assert!(!is_snapshot_name("mein-snapshot"));
-        assert!(!is_snapshot_name(""));
-    }
-}

@@ -417,8 +417,8 @@ Die Bildmarken (Wallpaper, Boot-Splash, Splash-Vorschau, Logo) erzeugt
 `scripts/generate-branding.py` deterministisch aus der mitgelieferten
 Geist Mono; die SVG-Icons liegen direkt im Overlay. Die Einrichtung übernimmt
 `/usr/local/lib/playforge/apply-theme.sh`; beim ersten Login wendet
-`/usr/local/lib/playforge/apply-user-theme.sh` das Theme zusätzlich auf die
-Plasma-Sitzung an (u. a. Wallpaper).
+`playforge-theme` das Theme zusätzlich auf die Plasma-Sitzung an
+(u. a. Wallpaper).
 
 Theme in der laufenden Sitzung erneut anwenden:
 
@@ -480,7 +480,7 @@ Anwendungsmenü oder `playforge-control-center`.
 - **Protokolle** – `journalctl -b`, gefiltert nach Playforge-Diensten
 
 Systemänderungen schreibt die App niemals selbst: Sie ruft
-`/usr/local/lib/playforge/control-helper.sh` über `pkexec` auf (auf dem
+`/usr/local/bin/playforge-helper` über `pkexec` auf (auf dem
 Live-Medium über das passwortlose sudo von `gamer`). Der Helfer prüft Befehle
 und Werte gegen feste Listen; freie Pfade oder Unit-Namen nimmt er nicht an.
 Das Feintuning landet in `/etc/playforge/cpu.conf`,
@@ -614,9 +614,10 @@ profile/                     Overlay auf das archiso-Releng-Profil
 overlay/                     Dateien für Live-System *und* Installation
   etc/                       pacman.conf (multilib), Sysctl, zram, GameMode, udev, skel
   etc/xdg/                   KDE-Standardwerte und Theme-Autostart
-  usr/local/bin/             playforge-install/-doctor/-tweaks/-run/-theme,
-                             playforge-proton, playforge-snapshot/-rollback
-  usr/local/lib/playforge/   configure-target.sh, control-helper.sh, Theme-Skripte
+  usr/local/bin/             playforge-install/-update (Skripte) sowie die
+                             Rust-Binaries playforge-helper/-tweaks/-run/-theme/
+                             -doctor/-proton/-snapshot/-rollback/-repo-enable
+  usr/local/lib/playforge/   configure-target.sh, apply-theme.sh, Kompatibilitäts-Shim
   usr/local/share/playforge/ Paketliste des Zielsystems
   usr/share/                 Theme, Wallpaper, Farbschema, Icons, Logo,
                              Menüeintrag des Control Centers

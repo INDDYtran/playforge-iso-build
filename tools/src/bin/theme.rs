@@ -5,6 +5,7 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::thread::sleep;
 use std::time::Duration;
 
@@ -45,13 +46,13 @@ fn main() {
 
     // Globales Theme anwenden: Farben, Icons, Plasma-Stil und Splashscreen.
     if util::have("plasma-apply-lookandfeel") {
-        util::quiet("plasma-apply-lookandfeel", &["-a", LOOKANDFEEL]);
+        run_logged("plasma-apply-lookandfeel", &["-a", LOOKANDFEEL], &log);
     }
     if util::have("plasma-apply-colorscheme") {
-        util::quiet("plasma-apply-colorscheme", &["Playforge"]);
+        run_logged("plasma-apply-colorscheme", &["Playforge"], &log);
     }
     if util::have("plasma-apply-desktoptheme") {
-        util::quiet("plasma-apply-desktoptheme", &["Playforge"]);
+        run_logged("plasma-apply-desktoptheme", &["Playforge"], &log);
     }
     if util::have("kwriteconfig6") {
         for args in [
@@ -62,7 +63,7 @@ fn main() {
             ["--file", "ksplashrc", "--group", "KSplash", "--key", "Theme", LOOKANDFEEL],
             ["--file", "ksplashrc", "--group", "KSplash", "--key", "Engine", "KSplashQML"],
         ] {
-            util::quiet("kwriteconfig6", &args);
+            run_logged("kwriteconfig6", &args, &log);
         }
     }
 
@@ -70,7 +71,7 @@ fn main() {
     let mut wallpaper_ok = false;
     if util::have("plasma-apply-wallpaperimage") && Path::new(WALLPAPER).is_file() {
         for _ in 0..30 {
-            if util::quiet("plasma-apply-wallpaperimage", &[WALLPAPER]) {
+            if run_logged("plasma-apply-wallpaperimage", &[WALLPAPER], &log) {
                 wallpaper_ok = true;
                 break;
             }
@@ -89,6 +90,21 @@ fn main() {
             "Wallpaper konnte noch nicht gesetzt werden – nächster Login versucht es erneut.",
         );
     }
+}
+
+/// Führt ein Plasma-Werkzeug aus und schreibt seine Ausgabe in das Theme-Log.
+/// Vorher lief das über `exec >>theme.log 2>&1`; ohne die Umleitung wäre bei
+/// einem fehlschlagenden Wallpaper nicht mehr nachvollziehbar, warum.
+fn run_logged(prog: &str, args: &[&str], log: &Option<std::fs::File>) -> bool {
+    let mut command = Command::new(prog);
+    command.args(args);
+    if let Some(file) = log {
+        if let (Ok(out), Ok(err)) = (file.try_clone(), file.try_clone()) {
+            command.stdout(Stdio::from(out));
+            command.stderr(Stdio::from(err));
+        }
+    }
+    matches!(command.status(), Ok(status) if status.success())
 }
 
 fn env_dir(var: &str, fallback: &str) -> PathBuf {

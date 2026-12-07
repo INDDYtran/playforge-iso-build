@@ -8,4 +8,5 @@
 
 pub mod ini;
 pub mod presets;
+pub mod snapshots;
 pub mod util;

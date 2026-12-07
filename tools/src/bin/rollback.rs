@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use playforge_tools::util;
+use playforge_tools::{snapshots, util};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -78,7 +78,7 @@ fn main() {
 
     if action == "list" || action.is_empty() {
         println!("Snapshots unter {snapdir}:");
-        let mut namen = list_snapshots(&snapdir);
+        let mut namen = snapshots::list(&snapdir);
         namen.sort();
         for eintrag in namen.iter().rev() {
             println!("{eintrag}");
@@ -86,7 +86,7 @@ fn main() {
         return;
     }
 
-    if !is_snapshot_name(&name) {
+    if !snapshots::is_name(&name) {
         util::die_code(&format!("Ungültiger Snapshot-Name: {name}"), 1);
     }
     if !Path::new(&format!("{snapdir}/{name}")).is_dir() {
@@ -141,38 +141,3 @@ Beispiel:
     );
 }
 
-fn list_snapshots(snapdir: &str) -> Vec<String> {
-    let mut names: Vec<String> = Vec::new();
-    let entries = match std::fs::read_dir(snapdir) {
-        Ok(entries) => entries,
-        Err(_) => return names,
-    };
-    for entry in entries.flatten() {
-        if !entry.path().is_dir() {
-            continue;
-        }
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if is_snapshot_name(&name) {
-            names.push(name);
-        }
-    }
-    names
-}
-
-/// Entspricht `^[0-9]{8}T[0-9]{6}Z-(auto|manual)$`.
-fn is_snapshot_name(name: &str) -> bool {
-    let bytes = name.as_bytes();
-    if bytes.len() < 17 {
-        return false;
-    }
-    if !bytes[..8].iter().all(|b| b.is_ascii_digit()) || bytes[8] != b'T' {
-        return false;
-    }
-    if !bytes[9..15].iter().all(|b| b.is_ascii_digit()) || bytes[15] != b'Z' {
-        return false;
-    }
-    if bytes[16] != b'-' {
-        return false;
-    }
-    matches!(&name[17..], "auto" | "manual")
-}

@@ -135,8 +135,18 @@ fn bundle_mode() -> i32 {
     status
 }
 
+/// Schreibt die Ausgabe eines Diagnosebefehls – inklusive stderr, damit im
+/// Support-Archiv auch "operation not permitted" ankommt statt einer leeren
+/// Datei.
 fn capture(dir: &Path, name: &str, prog: &str, args: &[&str]) {
-    let text = util::output(prog, args).unwrap_or_default();
+    let text = match Command::new(prog).args(args).output() {
+        Ok(out) => {
+            let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
+            text.push_str(&String::from_utf8_lossy(&out.stderr));
+            text
+        }
+        Err(error) => format!("{prog} konnte nicht gestartet werden: {error}\n"),
+    };
     let _ = std::fs::write(dir.join(name), text);
 }
 

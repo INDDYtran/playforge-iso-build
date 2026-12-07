@@ -94,6 +94,7 @@ fn main() {
         .unwrap_or_else(|| DEFAULT_URL.to_string());
 
     // Schlüssel: Datei aus der Umgebung oder der eingebettete Block.
+    let mut created_tmp = false;
     let key_path = match std::env::var("PLAYFORGE_REPO_KEY").ok().filter(|v| !v.is_empty()) {
         Some(path) => path,
         None => {
@@ -102,6 +103,7 @@ fn main() {
                 util::die_code("Schlüsseldatei konnte nicht geschrieben werden.", 1);
             }
             util::chmod(&path, 0o600);
+            created_tmp = true;
             path.to_string_lossy().into_owned()
         }
     };
@@ -171,6 +173,11 @@ fn main() {
             "Der Repository-Schlüssel konnte nicht lokal signiert werden.",
             1,
         );
+    }
+    // Ab hier hat pacman-key den Schlüssel übernommen; die temporäre Datei
+    // braucht niemand mehr.
+    if created_tmp {
+        let _ = std::fs::remove_file(&key_path);
     }
 
     let include = "Include = /etc/pacman.d/playforge.conf";
