@@ -26,7 +26,16 @@ concurrency:
 jobs:
   publish:
     name: ISO als Release bereitstellen
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Automatisch nur veröffentlichen, was aus main oder einem v*-Tag gebaut
+    # wurde. Sonst würde jeder grüne Branch-Build ein unreviewtes ISO als
+    # Release veröffentlichen – und der Aufräumlauf behält nur ein iso-*-
+    # Release, würde also das offizielle ISO verdrängen. Ein bewusster
+    # workflow_dispatch bleibt möglich.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       (github.event.workflow_run.head_branch == 'main' ||
+        startsWith(github.event.workflow_run.head_branch || '', 'v')))
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
