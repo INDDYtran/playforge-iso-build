@@ -132,22 +132,15 @@ systemctl set-default graphical.target
 
 info "Anmeldesitzung"
 # SDDM 0.21 kennt kein DefaultSession; die Vorauswahl steht in state.conf
-# (siehe sddm-state.conf(5)). Plasma 6.8 ist Wayland-only und nennt die Sitzung
-# plasma, ältere Stände nennen sie plasmawayland – deshalb wird der vorhandene
-# Dateiname verwendet statt ein Name fest verdrahtet.
-wayland_session=""
-for candidate in /usr/share/wayland-sessions/plasma.desktop \
-    /usr/share/wayland-sessions/plasmawayland.desktop; do
-    if [[ -f "$candidate" ]]; then
-        wayland_session="$candidate"
-        break
-    fi
-done
-if [[ -n "$wayland_session" ]]; then
+# (siehe sddm-state.conf(5)). Den Pfad liefert wayland-session, weil Plasma 6.8
+# die Sitzung plasma nennt und ARCHIVE_DATE-Stände bis 6.7 plasmawayland.
+write_sddm_state() {
+    local session_file
+    session_file=$(/usr/local/lib/playforge/wayland-session) || return 1
     install -d -m 0750 /var/lib/sddm
     cat >/var/lib/sddm/state.conf <<EOF
 [Last]
-Session=$wayland_session
+Session=$session_file
 User=$USERNAME
 EOF
     chmod 0600 /var/lib/sddm/state.conf
@@ -155,9 +148,12 @@ EOF
         chown sddm:sddm /var/lib/sddm /var/lib/sddm/state.conf 2>/dev/null || true
     fi
     printf 'Standard-Sitzung: %s (Wayland); XWayland bleibt für Steam aktiv.\n' \
-        "${wayland_session##*/}"
-else
-    warn "Keine Wayland-Sitzung gefunden – SDDM wählt die Sitzung selbst."
+        "${session_file##*/}"
+}
+# Eine misslungene Vorauswahl darf die Installation nicht vor mkinitcpio und
+# Bootloader abbrechen – SDDM startet auch ohne state.conf.
+if ! write_sddm_state; then
+    warn "Anmeldesitzung nicht vorbelegt – SDDM wählt die Sitzung selbst."
 fi
 
 info "Flathub"

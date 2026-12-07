@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Gibt den Pfad der vorhandenen Plasma-Wayland-Sitzung aus.
+#
+# Plasma 6.8 ist Wayland-only und nennt die Sitzung plasma; ARCHIVE_DATE-Stände
+# bis 6.7 nennen sie plasmawayland. Ein fester Name wäre also je nach
+# Paketstand falsch. Aufruf mit optionalem Wurzelverzeichnis für Tests.
+root="${1:-}"
+
+for candidate in "$root/usr/share/wayland-sessions/plasma.desktop" \
+    "$root/usr/share/wayland-sessions/plasmawayland.desktop"; do
+    if [[ -f "$candidate" ]]; then
+        printf '%s\n' "$candidate"
+        exit 0
+    fi
+done
+
+exit 1
