@@ -12,6 +12,33 @@ fi
 chmod 0755 /usr/local/bin/playforge-* 2>/dev/null || true
 chmod 0755 /usr/local/lib/playforge/*.sh 2>/dev/null || true
 
+# Anmeldung auf die Wayland-Sitzung festlegen. Plasma 6.8 ist Wayland-only und
+# nennt die Sitzung plasma; bis 6.7 heißt sie plasmawayland. Die Autologin-
+# Sitzung wird deshalb nach dem tatsächlich installierten Sitzungsdateinamen
+# geschrieben, statt einen Namen fest zu verdrahten.
+wayland_session=""
+for candidate in /usr/share/wayland-sessions/plasma.desktop \
+    /usr/share/wayland-sessions/plasmawayland.desktop; do
+    if [[ -f "$candidate" ]]; then
+        wayland_session="${candidate##*/}"
+        wayland_session="${wayland_session%.desktop}"
+        break
+    fi
+done
+if [[ -n "$wayland_session" ]]; then
+    install -d -m 0755 /etc/sddm.conf.d
+    cat >/etc/sddm.conf.d/10-playforge-live.conf <<EOF
+[Autologin]
+User=gamer
+Session=$wayland_session
+Relogin=false
+EOF
+    chmod 0644 /etc/sddm.conf.d/10-playforge-live.conf
+    printf 'Anmeldesitzung: %s\n' "$wayland_session"
+else
+    printf 'Warnung: keine Wayland-Sitzung gefunden – SDDM wählt selbst.\n' >&2
+fi
+
 # Systemweite Theme-Komponenten (SDDM, Plasma-Stil) einrichten.
 /usr/local/lib/playforge/apply-theme.sh || true
 

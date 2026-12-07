@@ -93,6 +93,9 @@ grep -qE '^%wheel[[:space:]]+ALL=\(ALL:ALL\)[[:space:]]+ALL' /etc/sudoers ||
 visudo -cf /etc/sudoers >/dev/null
 
 info "Grafiktreiber"
+# Wayland braucht bei NVIDIA den Kernel-DRM-Modus von Anfang an; ohne ihn
+# baut KWin keine Wayland-Sitzung auf.
+gpu_options=""
 case "$GPU" in
     nvidia)
         printf 'NVIDIA (open-dkms) wird installiert – der DKMS-Build kann einige Minuten dauern.\n'
@@ -100,6 +103,7 @@ case "$GPU" in
             nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings \
             libva-nvidia-driver egl-wayland nvidia-prime; then
             sed -i 's/^MODULES=.*/MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)/' /etc/mkinitcpio.conf
+            gpu_options=" nvidia_drm.modeset=1"
         else
             warn "NVIDIA-Treiber konnten nicht installiert werden – das System nutzt nouveau/NVK."
             pacman -Rns --noconfirm nvidia-open-dkms nvidia-utils lib32-nvidia-utils \
@@ -125,6 +129,36 @@ systemctl enable reflector.timer
 systemctl enable playforge-profile.service
 systemctl enable playforge-update-check.timer
 systemctl set-default graphical.target
+
+info "Anmeldesitzung"
+# SDDM 0.21 kennt kein DefaultSession; die Vorauswahl steht in state.conf
+# (siehe sddm-state.conf(5)). Plasma 6.8 ist Wayland-only und nennt die Sitzung
+# plasma, ältere Stände nennen sie plasmawayland – deshalb wird der vorhandene
+# Dateiname verwendet statt ein Name fest verdrahtet.
+wayland_session=""
+for candidate in /usr/share/wayland-sessions/plasma.desktop \
+    /usr/share/wayland-sessions/plasmawayland.desktop; do
+    if [[ -f "$candidate" ]]; then
+        wayland_session="$candidate"
+        break
+    fi
+done
+if [[ -n "$wayland_session" ]]; then
+    install -d -m 0750 /var/lib/sddm
+    cat >/var/lib/sddm/state.conf <<EOF
+[Last]
+Session=$wayland_session
+User=$USERNAME
+EOF
+    chmod 0600 /var/lib/sddm/state.conf
+    if id -u sddm >/dev/null 2>&1; then
+        chown sddm:sddm /var/lib/sddm /var/lib/sddm/state.conf 2>/dev/null || true
+    fi
+    printf 'Standard-Sitzung: %s (Wayland); XWayland bleibt für Steam aktiv.\n' \
+        "${wayland_session##*/}"
+else
+    warn "Keine Wayland-Sitzung gefunden – SDDM wählt die Sitzung selbst."
+fi
 
 info "Flathub"
 if command -v flatpak >/dev/null 2>&1; then
@@ -186,7 +220,7 @@ EOF
     if grep -qm1 'AuthenticAMD' /proc/cpuinfo; then
         ucode="amd-ucode.img"
     fi
-    kernel_options="root=UUID=$ROOT_UUID rw nowatchdog splash quiet loglevel=3"
+    kernel_options="root=UUID=$ROOT_UUID rw nowatchdog splash quiet loglevel=3${gpu_options}"
     if [[ "$BTRFS" == "1" ]]; then
         kernel_options+=" rootflags=subvol=@"
     fi
@@ -217,9 +251,9 @@ else
         printf 'GRUB_TIMEOUT=3\n' >>/etc/default/grub
     fi
     if grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub; then
-        sed -i 's|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT="nowatchdog splash quiet loglevel=3"|' /etc/default/grub
+        sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"nowatchdog splash quiet loglevel=3${gpu_options}\"|" /etc/default/grub
     else
-        printf 'GRUB_CMDLINE_LINUX_DEFAULT="nowatchdog splash quiet loglevel=3"\n' >>/etc/default/grub
+        printf 'GRUB_CMDLINE_LINUX_DEFAULT="nowatchdog splash quiet loglevel=3%s"\n' "$gpu_options" >>/etc/default/grub
     fi
     if [[ "$BTRFS" == "1" ]]; then
         if grep -q '^GRUB_CMDLINE_LINUX=' /etc/default/grub; then

@@ -450,6 +450,28 @@ liefert Theme-Änderungen an bestehende Installationen nach.
 Splash dauerhaft abschalten: `splash` aus der Kernelzeile entfernen
 (systemd-boot: `/boot/loader/entries/*.conf`, GRUB: `GRUB_CMDLINE_LINUX_DEFAULT`).
 
+### Grafik und Sitzung (Wayland)
+
+Plasma läuft auf Wayland. Seit Plasma 6.8 gibt es die X11-Sitzung nicht mehr;
+X11-Programme laufen über `xorg-xwayland` (Steam, Proton, ältere Spiele).
+Firefox und Electron starten nativ auf Wayland, weil
+`/etc/environment.d/90-playforge.conf` `MOZ_ENABLE_WAYLAND=1` und
+`ELECTRON_OZONE_PLATFORM_HINT=auto` setzt.
+
+Welche Sitzung beim Anmelden vorgewählt ist, hängt vom Namensschema der
+installierten Plasma-Version ab: 6.8 nennt die Wayland-Sitzung `plasma`
+(`/usr/share/wayland-sessions/plasma.desktop`), Stände bis 6.7 nennen sie
+`plasmawayland`. Deshalb verdrahten `live-setup` und `configure-target.sh`
+keinen festen Namen, sondern suchen die vorhandene Wayland-Sitzungsdatei und
+tragen sie als Autologin- bzw. Standard-Sitzung ein (SDDM kennt kein
+`DefaultSession`, die Vorauswahl steht in `/var/lib/sddm/state.conf`).
+
+Bei NVIDIA setzt der Installer zusätzlich `nvidia_drm.modeset=1` in die
+Kernelzeile, weil KWin ohne DRM-Modus keine Wayland-Sitzung aufbaut. Der
+Anmeldebildschirm selbst bleibt der X11-Greeter von SDDM; der
+Wayland-Greeter (`DisplayServer=wayland`) gilt in SDDM 0.21 als experimentell
+und wird nicht verwendet.
+
 ### Playforge Control Center
 
 `playforge-control-center` bündelt Systemstatus und Einstellungen in einer
