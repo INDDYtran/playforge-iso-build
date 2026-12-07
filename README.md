@@ -491,6 +491,14 @@ Das Feintuning landet in `/etc/playforge/cpu.conf`,
 `/etc/systemd/system/playforge-autoupdate.{service,timer}` und merkt sich den
 letzten Lauf in `/var/lib/playforge/last-update`.
 
+Die Systemwerkzeuge (`playforge-helper`, `-tweaks`, `-snapshot`, `-rollback`,
+`-run`, `-doctor`, `-proton`, `-repo-enable`, `-theme`) sind Rust-Binaries aus
+`tools/`. Für Installationen, die noch Units mit dem alten Pfad besitzen,
+bleibt `/usr/local/lib/playforge/control-helper.sh` als 4-Zeilen-Shim liegen.
+`playforge-update`, `playforge-install` und die Theme-/Installer-Skripte
+bleiben bewusst Bash: Sie bilden den Update- bzw. Installationspfad selbst,
+sind netzwerkgebunden oder laufen einmalig im chroot.
+
 Selbst bauen und testen:
 
 ```bash

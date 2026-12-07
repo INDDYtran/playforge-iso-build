@@ -2,6 +2,10 @@
 //!
 //! Lädt ausschließlich von den offiziellen GE-Proton-Releases und prüft die
 //! SHA512-Prüfsumme, bevor etwas entpackt wird.
+//!
+//! Die beiden JSON-Felder aus der GitHub-Antwort werden von Hand gelesen:
+//! Die Crate kommt ohne Abhängigkeiten aus, damit `cargo build --locked` im
+//! Builder-Container ohne Netzzugriff genügt.
 
 use std::path::{Path, PathBuf};
 

@@ -152,12 +152,13 @@ fn capture(dir: &Path, name: &str, prog: &str, args: &[&str]) {
 
 /// Ersetzt Home, Benutzer, Hostname und MAC-Adressen durch Platzhalter.
 fn redact(text: &str, home: &str, user: &str, host: &str) -> String {
+    // Längste Nadel zuerst: Sonst frisst ein kurzer Benutzername wie „gamer“
+    // den Anfang des Hostnamens „gamerbox“ und der Rest bleibt stehen.
+    let mut needles = [(home, "<home>"), (user, "<user>"), (host, "<host>")];
+    needles.sort_by_key(|(needle, _)| std::cmp::Reverse(needle.len()));
+
     let mut out = text.to_string();
-    for (needle, replacement) in [
-        (home, "<home>"),
-        (user, "<user>"),
-        (host, "<host>"),
-    ] {
+    for (needle, replacement) in needles {
         if !needle.is_empty() {
             out = out.replace(needle, replacement);
         }
@@ -478,12 +479,13 @@ mod tests {
     #[test]
     fn entschaerft_pfade_und_namen() {
         let out = redact(
-            "/home/gamer/log gamer auf spielrechner",
+            "/home/gamer/log gamer auf gamerbox",
             "/home/gamer",
             "gamer",
-            "spielrechner",
+            "gamerbox",
         );
         assert!(out.contains("<home>/log"));
         assert!(out.contains("<user> auf <host>"));
+        assert!(!out.contains("box"));
     }
 }

@@ -181,7 +181,15 @@ fn main() {
     }
 
     let include = "Include = /etc/pacman.d/playforge.conf";
-    let pacman_conf = util::read(PACMAN_CONF).unwrap_or_default();
+    // Nicht `unwrap_or_default`: Ein unlesbares pacman.conf würde sonst durch
+    // den bloßen Include-Schnipsel ersetzt. Lieber abbrechen und nichts ändern.
+    let pacman_conf = match util::read(PACMAN_CONF) {
+        Some(text) => text,
+        None => util::die_code(
+            &format!("{PACMAN_CONF} konnte nicht gelesen werden – es wurde nichts geändert."),
+            1,
+        ),
+    };
     if !pacman_conf.lines().any(|line| line.trim() == include) {
         let mut ergaenzt = pacman_conf;
         if !ergaenzt.ends_with('\n') {

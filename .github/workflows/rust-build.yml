@@ -31,3 +31,79 @@ jobs:
 
       - name: Tests ausführen
         run: cargo test --locked --manifest-path tools/Cargo.toml
+
+  smoke:
+    name: Werkzeuge ausführen und messen
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Werkzeuge bauen
+        run: cargo build --release --locked --manifest-path tools/Cargo.toml
+
+      # Die Binaries dürfen nicht nur kompilieren, sie müssen auch laufen und
+      # bei ungültigen Argumenten mit dem vorgesehenen Code abbrechen.
+      - name: Rauchtest
+        run: |
+          set -Eeuo pipefail
+          B=tools/target/release
+
+          erwarte() {
+              local want="$1"
+              shift
+              local got=0
+              "$@" >/dev/null 2>&1 || got=$?
+              if [[ "$got" != "$want" ]]; then
+                  printf 'erwartet %s, erhalten %s: %s\n' "$want" "$got" "$*" >&2
+                  exit 1
+              fi
+          }
+
+          "$B/playforge-helper" --help | grep -q 'Befehle:'
+          "$B/playforge-helper" | grep -q 'Nutzung:'
+          "$B/playforge-tweaks" status | grep -q 'Playforge – Status'
+          "$B/playforge-doctor" | grep -q 'Ergebnis'
+          "$B/playforge-run" --help | grep -q 'Nutzung:'
+
+          # Ohne root bzw. ohne Argumente: die alten Exitcodes müssen stehen.
+          erwarte 2 "$B/playforge-helper" unbekannt
+          erwarte 1 "$B/playforge-snapshot" --list
+          erwarte 2 "$B/playforge-rollback"
+          erwarte 1 "$B/playforge-run"
+          erwarte 2 "$B/playforge-doctor" --unsinn
+          erwarte 0 "$B/playforge-proton" --help
+          erwarte 0 "$B/playforge-repo-enable" --help
+          echo 'Rauchtest bestanden.'
+
+      - name: Vergleich Bash gegen Rust
+        run: |
+          set -Eeuo pipefail
+          B=tools/target/release
+          legacy=$(mktemp)
+          git show main:overlay/usr/local/bin/playforge-tweaks >"$legacy"
+          chmod 0755 "$legacy"
+
+          n=100
+          messe() {
+              local start end
+              start=$(date +%s%N)
+              for _ in $(seq "$n"); do "$@" >/dev/null 2>&1 || true; done
+              end=$(date +%s%N)
+              echo $(((end - start) / 1000000))
+          }
+
+          bash_ms=$(messe "$legacy" status)
+          rust_ms=$(messe "$B/playforge-tweaks" status)
+          {
+              echo '### Laufzeitvergleich (100 × `playforge-tweaks status`)'
+              echo ''
+              echo '| Variante | gesamt | pro Aufruf |'
+              echo '| --- | --- | --- |'
+              echo "| Bash (main) | ${bash_ms} ms | $((bash_ms / n)) ms |"
+              echo "| Rust | ${rust_ms} ms | $((rust_ms / n)) ms |"
+          } >>"$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
