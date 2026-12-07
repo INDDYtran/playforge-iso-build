@@ -136,7 +136,7 @@ info "Anmeldesitzung"
 # die Sitzung plasma nennt und ARCHIVE_DATE-Stände bis 6.7 plasmawayland.
 write_sddm_state() {
     local session_file
-    session_file=$(/usr/local/lib/playforge/wayland-session) || return 1
+    session_file=$(bash /usr/local/lib/playforge/wayland-session) || return 1
     install -d -m 0750 /var/lib/sddm
     cat >/var/lib/sddm/state.conf <<EOF
 [Last]

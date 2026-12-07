@@ -14,21 +14,22 @@ chmod 0755 /usr/local/lib/playforge/*.sh 2>/dev/null || true
 
 # Anmeldung auf die Wayland-Sitzung festlegen. Den Namen liefert
 # /usr/local/lib/playforge/wayland-session, weil Plasma 6.8 die Sitzung plasma
-# nennt und ARCHIVE_DATE-Stände bis 6.7 plasmawayland.
+# nennt und ARCHIVE_DATE-Stände bis 6.7 plasmawayland. Der Aufruf über bash
+# macht den Helfer unabhängig vom Ausführungsbit; das Drop-in 15- überschreibt
+# die Sitzung aus 10-, lässt also den ausgelieferten Rückfall intakt.
 setup_live_session() {
+    local helper=/usr/local/lib/playforge/wayland-session
     local session_file session_name
-    session_file=$(/usr/local/lib/playforge/wayland-session) || return 0
+    session_file=$(bash "$helper") || return 1
     session_name=${session_file##*/}
     session_name=${session_name%.desktop}
     install -d -m 0755 /etc/sddm.conf.d
-    cat >/etc/sddm.conf.d/10-playforge-live.conf <<EOF
+    cat >/etc/sddm.conf.d/15-playforge-session.conf <<EOF
 [Autologin]
-User=gamer
 Session=$session_name
-Relogin=false
 EOF
-    chmod 0644 /etc/sddm.conf.d/10-playforge-live.conf
-    printf 'Anmeldesitzung: %s\n' "$session_name"
+    chmod 0644 /etc/sddm.conf.d/15-playforge-session.conf
+    printf 'Anmeldesitzung: %s (Wayland)\n' "$session_name"
 }
 # Der Live-Start darf an der Sitzungswahl nicht scheitern: ohne Nutzer und
 # READY-Markierung bliebe der Bildschirm schwarz.
