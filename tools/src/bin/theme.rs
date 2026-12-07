@@ -9,6 +9,7 @@ use std::process::{Command, Stdio};
 use std::thread::sleep;
 use std::time::Duration;
 
+use playforge_tools::outln;
 use playforge_tools::util;
 
 const WALLPAPER: &str = "/usr/share/wallpapers/Playforge/contents/images/2560x1440.png";

@@ -3,6 +3,7 @@
 
 use std::process::Command;
 
+use playforge_tools::{out, outln};
 use playforge_tools::util;
 
 fn main() {
@@ -122,7 +123,7 @@ fn ist_zahl(value: &str) -> bool {
 }
 
 fn usage() {
-    print!(
+    out!(
         "\
 Nutzung: playforge-run [Optionen] -- <Befehl> [Argumente...]
 

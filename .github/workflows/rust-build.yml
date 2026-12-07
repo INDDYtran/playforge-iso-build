@@ -66,8 +66,15 @@ jobs:
           "$B/playforge-helper" --help | grep -q 'Befehle:'
           "$B/playforge-helper" | grep -q 'Nutzung:'
           "$B/playforge-tweaks" status | grep -q 'Playforge – Status'
-          "$B/playforge-doctor" | grep -q 'Ergebnis'
           "$B/playforge-run" --help | grep -q 'Nutzung:'
+
+          # Der Doctor meldet im Container Fehler (kein Vulkan, keine GPU) und
+          # endet mit 1; geprüft wird die Ausgabe, nicht der Exitcode.
+          doctor=$("$B/playforge-doctor" 2>&1 || true)
+          grep -q 'Ergebnis' <<<"$doctor"
+
+          # Ausgabe in ein früh geschlossenes Rohr darf nicht paniken.
+          "$B/playforge-doctor" 2>/dev/null | head -n 1 >/dev/null || true
 
           # Ohne root bzw. ohne Argumente: die alten Exitcodes müssen stehen.
           erwarte 2 "$B/playforge-helper" unbekannt

@@ -5,6 +5,7 @@
 
 use std::path::Path;
 
+use playforge_tools::{out, outln};
 use playforge_tools::{snapshots, util};
 
 fn main() {
@@ -77,11 +78,11 @@ fn main() {
     }
 
     if action == "list" || action.is_empty() {
-        println!("Snapshots unter {snapdir}:");
+        outln!("Snapshots unter {snapdir}:");
         let mut namen = snapshots::list(&snapdir);
         namen.sort();
         for eintrag in namen.iter().rev() {
-            println!("{eintrag}");
+            outln!("{eintrag}");
         }
         return;
     }
@@ -102,7 +103,7 @@ fn main() {
         util::die_code(&format!("Zielname existiert bereits: {alt}"), 1);
     }
 
-    println!("Ersetze @ durch @snapshots/{name}");
+    outln!("Ersetze @ durch @snapshots/{name}");
     if !util::quiet("mv", &["--", &wurzel, &alt]) {
         util::die_code("@ konnte nicht umbenannt werden.", 1);
     }
@@ -117,15 +118,15 @@ fn main() {
         );
     }
 
-    println!("\nFertig. Bisheriger Stand: {alt}");
-    println!("Neu booten. Wenn alles läuft, alten Stand entfernen:");
-    println!("  sudo mount -o subvolid=5 <gerät> /mnt");
-    println!("  sudo btrfs subvolume delete /mnt/@pre-rollback-{stamp}");
-    println!("\n@home wurde nicht verändert.");
+    outln!("\nFertig. Bisheriger Stand: {alt}");
+    outln!("Neu booten. Wenn alles läuft, alten Stand entfernen:");
+    outln!("  sudo mount -o subvolid=5 <gerät> /mnt");
+    outln!("  sudo btrfs subvolume delete /mnt/@pre-rollback-{stamp}");
+    outln!("\n@home wurde nicht verändert.");
 }
 
 fn usage() {
-    print!(
+    out!(
         "\
 Nutzung: playforge-rollback --root <verzeichnis> [--list | --restore <name>]
 

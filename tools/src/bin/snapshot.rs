@@ -6,6 +6,7 @@
 
 use std::path::Path;
 
+use playforge_tools::{out, outln};
 use playforge_tools::{snapshots, util};
 
 const DEFAULT_KEEP: u32 = 10;
@@ -108,7 +109,7 @@ fn main() {
 
     if mode == "list" {
         for name in snapshots::list(&snapdir) {
-            println!("{name}");
+            outln!("{name}");
         }
         return;
     }
@@ -131,12 +132,12 @@ fn main() {
         util::quiet("btrfs", &["subvolume", "delete", &format!("{snapdir}/{entry}")]);
     }
 
-    println!("Snapshot angelegt: @snapshots/{name}");
-    println!("Aufbewahrt: {keep} (älteste werden automatisch entfernt)");
+    outln!("Snapshot angelegt: @snapshots/{name}");
+    outln!("Aufbewahrt: {keep} (älteste werden automatisch entfernt)");
 }
 
 fn usage() {
-    print!(
+    out!(
         "\
 Nutzung: playforge-snapshot [--auto | --list]
 

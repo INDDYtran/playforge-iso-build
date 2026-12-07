@@ -4,6 +4,7 @@ use std::io::IsTerminal;
 use std::path::Path;
 use std::process::Command;
 
+use playforge_tools::{out, outln};
 use playforge_tools::util;
 
 fn main() {
@@ -28,7 +29,7 @@ fn main() {
 }
 
 fn usage() {
-    print!(
+    out!(
         "\
 Nutzung: playforge-doctor [--bundle]
 
@@ -130,8 +131,8 @@ fn bundle_mode() -> i32 {
         eprintln!("Support-Archiv konnte nicht geschrieben werden.");
         return 1;
     }
-    println!("\nSupport-Archiv: {ausgabe}");
-    println!("Enthält System- und Journaldaten. Vor dem Teilen kurz hineinsehen.");
+    outln!("\nSupport-Archiv: {ausgabe}");
+    outln!("Enthält System- und Journaldaten. Vor dem Teilen kurz hineinsehen.");
     status
 }
 
@@ -212,15 +213,15 @@ struct Zaehler {
 
 impl Zaehler {
     fn ok(&mut self, msg: &str) {
-        println!("  [{}OK{}]   {msg}", self.green(), self.reset());
+        outln!("  [{}OK{}]   {msg}", self.green(), self.reset());
         self.ok += 1;
     }
     fn warn(&mut self, msg: &str) {
-        println!("  [{}WARN{}] {msg}", self.yellow(), self.reset());
+        outln!("  [{}WARN{}] {msg}", self.yellow(), self.reset());
         self.warnungen += 1;
     }
     fn fail(&mut self, msg: &str) {
-        println!("  [{}FAIL{}] {msg}", self.red(), self.reset());
+        outln!("  [{}FAIL{}] {msg}", self.red(), self.reset());
         self.fehler += 1;
     }
     fn farbe(&self, code: &str) -> String {
@@ -246,7 +247,7 @@ impl Zaehler {
         self.farbe("0")
     }
     fn section(&self, title: &str) {
-        println!("\n{}{title}{}", self.bold(), self.reset());
+        outln!("\n{}{title}{}", self.bold(), self.reset());
     }
 }
 
@@ -265,7 +266,7 @@ fn check() -> i32 {
         z.warn("Kein Arch-System erkannt");
     }
     let kernel = util::output_trim("uname", &["-r"]).unwrap_or_default();
-    println!("  Kernel: {kernel}");
+    outln!("  Kernel: {kernel}");
     if kernel.contains("zen") {
         z.ok("linux-zen läuft");
     } else if kernel.contains("lts") {
@@ -307,7 +308,7 @@ fn check() -> i32 {
             || line.contains("Display controller")
         {
             gpu_count += 1;
-            println!("  GPU: {line}");
+            outln!("  GPU: {line}");
         }
     }
     if gpu_count == 0 {
@@ -340,9 +341,9 @@ fn check() -> i32 {
     treiber.dedup();
     let treiber_text = treiber.join(" ");
     if treiber_text.is_empty() {
-        println!("  Treiber: unbekannt");
+        outln!("  Treiber: unbekannt");
     } else {
-        println!("  Treiber: {treiber_text}");
+        outln!("  Treiber: {treiber_text}");
     }
     if treiber_text.contains("nvidia") {
         z.ok("NVIDIA-Treiber geladen");
@@ -415,7 +416,7 @@ fn check() -> i32 {
         ));
     }
     if util::have("powerprofilesctl") {
-        println!(
+        outln!(
             "  Power-Profil: {}",
             util::output_trim("powerprofilesctl", &["get"]).unwrap_or_else(|| "?".into())
         );
@@ -423,7 +424,7 @@ fn check() -> i32 {
     let governor = "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor";
     if Path::new(governor).exists() {
         if let Some(value) = util::read_trim(governor) {
-            println!("  CPU-Governor: {value}");
+            outln!("  CPU-Governor: {value}");
         }
     }
     let zram = util::output("zramctl", &["--noheadings"]).unwrap_or_default();
@@ -449,19 +450,19 @@ fn check() -> i32 {
         };
         z.ok(&format!("Btrfs-Wurzel, Snapshots: {count}"));
     } else {
-        println!("  Wurzel ist kein Btrfs – pacman-Snapshots sind nicht aktiv.");
+        outln!("  Wurzel ist kein Btrfs – pacman-Snapshots sind nicht aktiv.");
     }
 
     z.section("Ergebnis");
-    println!(
+    outln!(
         "  OK: {}   Warnungen: {}   Fehler: {}",
         z.ok, z.warnungen, z.fehler
     );
     if z.fehler > 0 {
-        println!("\nMindestens ein Fehler – Details oben. Tipps: https://wiki.archlinux.org/title/Gaming");
+        outln!("\nMindestens ein Fehler – Details oben. Tipps: https://wiki.archlinux.org/title/Gaming");
         return 1;
     }
-    println!("\nKeine kritischen Probleme gefunden.");
+    outln!("\nKeine kritischen Probleme gefunden.");
     0
 }
 

@@ -9,6 +9,7 @@
 
 use std::path::Path;
 
+use playforge_tools::{out, outln};
 use playforge_tools::{ini, presets, util};
 
 const GAMEMODE_CONF: &str = "/etc/gamemode.ini";
@@ -70,7 +71,7 @@ fn main() {
 }
 
 fn usage() {
-    print!(
+    out!(
         "\
 Nutzung: playforge-helper <Befehl> [Argumente]
 
@@ -133,7 +134,7 @@ fn dispatch(command: &str, args: &[String]) -> i32 {
             if !util::write(ENVIRONMENT_CONF, &updated) {
                 util::die(&format!("{ENVIRONMENT_CONF} konnte nicht geschrieben werden."));
             }
-            println!("Shader-Cache-Limit auf {size} gesetzt (wirkt nach der nächsten Anmeldung).");
+            outln!("Shader-Cache-Limit auf {size} gesetzt (wirkt nach der nächsten Anmeldung).");
             0
         }
 
@@ -176,7 +177,7 @@ fn dispatch(command: &str, args: &[String]) -> i32 {
                 let (key, value) = split_pair(pair);
                 set_ini_file(GAMEMODE_CONF, "general", key, value);
             }
-            println!("GameMode-Konfiguration aktualisiert: {}", args.join(" "));
+            outln!("GameMode-Konfiguration aktualisiert: {}", args.join(" "));
             0
         }
 
@@ -209,7 +210,7 @@ fn dispatch(command: &str, args: &[String]) -> i32 {
                     }
                 }
             }
-            println!("MangoHud-Profil \"{preset}\" geschrieben.");
+            outln!("MangoHud-Profil \"{preset}\" geschrieben.");
             0
         }
 
@@ -233,7 +234,7 @@ fn dispatch(command: &str, args: &[String]) -> i32 {
             if !util::succeed("systemctl", &[action, unit]) {
                 util::die(&format!("systemctl {action} {unit} ist fehlgeschlagen."));
             }
-            println!("{unit}: {action} ausgeführt.");
+            outln!("{unit}: {action} ausgeführt.");
             0
         }
 
@@ -327,7 +328,7 @@ WantedBy=multi-user.target
                 util::write(SYSCTL_CONF, &updated);
                 util::quiet("sysctl", &["-w", pair]);
             }
-            println!("sysctl-Werte gesetzt ({SYSCTL_CONF}).");
+            outln!("sysctl-Werte gesetzt ({SYSCTL_CONF}).");
             0
         }
 
@@ -358,7 +359,7 @@ WantedBy=multi-user.target
                 }
             }
             util::quiet("udevadm", &["control", "--reload-rules"]);
-            println!("Scheduler {scheduler} gesetzt.");
+            outln!("Scheduler {scheduler} gesetzt.");
             0
         }
 
@@ -398,7 +399,7 @@ WantedBy=multi-user.target
                 let updated = ini::set_conf_value(&current, key, Some(value));
                 util::write(ENVIRONMENT_CONF, &updated);
             }
-            println!("Grafik-Umgebung aktualisiert; wirkt nach der nächsten Anmeldung.");
+            outln!("Grafik-Umgebung aktualisiert; wirkt nach der nächsten Anmeldung.");
             0
         }
 
@@ -414,10 +415,10 @@ WantedBy=multi-user.target
                 }
             }
             util::mkdir_p("/var/lib/playforge");
-            println!("== Playforge: Systemupdate {} ==", util::now_iso());
+            outln!("== Playforge: Systemupdate {} ==", util::now_iso());
 
             if mirrors_flag && util::have("reflector") {
-                println!("\n== Paketspiegel (reflector) ==");
+                outln!("\n== Paketspiegel (reflector) ==");
                 if !util::succeed(
                     "reflector",
                     &[
@@ -431,24 +432,24 @@ WantedBy=multi-user.target
                         "/etc/pacman.d/mirrorlist",
                     ],
                 ) {
-                    println!("reflector meldete einen Fehler – Spiegel bleiben unverändert.");
+                    outln!("reflector meldete einen Fehler – Spiegel bleiben unverändert.");
                 }
             }
 
-            println!("\n== pacman ==");
+            outln!("\n== pacman ==");
             if !util::succeed("pacman", &["-Syu", "--noconfirm", "--needed"]) {
                 util::die("pacman -Syu ist fehlgeschlagen.");
             }
 
             if flatpak_flag && util::have("flatpak") {
-                println!("\n== Flatpak (System) ==");
+                outln!("\n== Flatpak (System) ==");
                 if !util::succeed("flatpak", &["update", "-y", "--noninteractive"]) {
-                    println!("Flatpak meldete einen Fehler.");
+                    outln!("Flatpak meldete einen Fehler.");
                 }
                 if let Some(uid) = util::caller_uid() {
                     if let Some(entry) = util::passwd_entry(uid) {
                         if !entry.name.is_empty() && !entry.home.is_empty() {
-                            println!("\n== Flatpak ({}) ==", entry.name);
+                            outln!("\n== Flatpak ({}) ==", entry.name);
                             let ok = std::process::Command::new("runuser")
                                 .args(["-u", &entry.name, "--", "env"])
                                 .arg(format!("HOME={}", entry.home))
@@ -457,7 +458,7 @@ WantedBy=multi-user.target
                                 .map(|s| s.success())
                                 .unwrap_or(false);
                             if !ok {
-                                println!("Flatpak (Benutzer) meldete einen Fehler.");
+                                outln!("Flatpak (Benutzer) meldete einen Fehler.");
                             }
                         }
                     }
@@ -465,7 +466,7 @@ WantedBy=multi-user.target
             }
 
             util::write("/var/lib/playforge/last-update", &format!("{}\n", util::now_epoch()));
-            println!("\nFertig: {}", util::now_iso());
+            outln!("\nFertig: {}", util::now_iso());
             0
         }
 
@@ -478,7 +479,7 @@ WantedBy=multi-user.target
                 "off" => {
                     util::write(UPDATES_CONF, "MODE=off\n");
                     util::quiet("systemctl", &["disable", "--now", "playforge-autoupdate.timer"]);
-                    println!("Automatische Updates deaktiviert.");
+                    outln!("Automatische Updates deaktiviert.");
                 }
                 mode @ ("daily" | "weekly") => {
                     util::write(UPDATES_CONF, &format!("MODE={mode}\n"));
@@ -486,7 +487,7 @@ WantedBy=multi-user.target
                     if !util::succeed("systemctl", &["enable", "--now", "playforge-autoupdate.timer"]) {
                         util::die("Der Update-Timer konnte nicht aktiviert werden.");
                     }
-                    println!("Automatische Updates: {mode}.");
+                    outln!("Automatische Updates: {mode}.");
                 }
                 other => util::die(&format!("Unbekannter Modus: {other}")),
             }
@@ -508,7 +509,7 @@ WantedBy=multi-user.target
             if !util::succeed("mkinitcpio", &["-P"]) {
                 util::die("Initramfs konnte nicht gebaut werden.");
             }
-            println!("Kernel {kernel} installiert; beim nächsten Start aktiv.");
+            outln!("Kernel {kernel} installiert; beim nächsten Start aktiv.");
             0
         }
 
@@ -516,7 +517,7 @@ WantedBy=multi-user.target
             if !util::succeed("pacman", &["-Sy", "--noconfirm", "--needed", "archlinux-keyring"]) {
                 util::die("Keyring konnte nicht erneuert werden.");
             }
-            println!("archlinux-keyring ist aktuell.");
+            outln!("archlinux-keyring ist aktuell.");
             0
         }
 
@@ -539,7 +540,7 @@ WantedBy=multi-user.target
             ) {
                 util::die("reflector meldete einen Fehler.");
             }
-            println!("Spiegelliste erneuert.");
+            outln!("Spiegelliste erneuert.");
             0
         }
 
@@ -547,7 +548,7 @@ WantedBy=multi-user.target
             if !util::succeed("mkinitcpio", &["-P"]) {
                 util::die("mkinitcpio meldete einen Fehler.");
             }
-            println!("Initramfs neu gebaut.");
+            outln!("Initramfs neu gebaut.");
             0
         }
 
@@ -598,7 +599,7 @@ WantedBy=multi-user.target
                 Some(steps) => steps,
                 None => util::die(&format!("Unbekanntes Preset: {preset}")),
             };
-            println!("== Playforge-Preset: {preset} ==");
+            outln!("== Playforge-Preset: {preset} ==");
             for (cmd, step_args) in steps {
                 let owned: Vec<String> = step_args.iter().map(|s| s.to_string()).collect();
                 let code = dispatch(cmd, &owned);
@@ -606,7 +607,7 @@ WantedBy=multi-user.target
                     return code;
                 }
             }
-            println!("Preset {preset} angewendet.");
+            outln!("Preset {preset} angewendet.");
             0
         }
 
@@ -643,7 +644,7 @@ fn apply_cpu(governor: Option<&str>, epp: Option<&str>) -> i32 {
             util::write_sysfs(&path, epp);
         }
     }
-    println!(
+    outln!(
         "CPU: Governor {}, EPP {} gesetzt ({} Policies).",
         governor.unwrap_or("—"),
         epp.unwrap_or("—"),

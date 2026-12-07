@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use playforge_tools::{out, outln};
 use playforge_tools::util;
 
 const PROFILE_DIR: &str = "/etc/playforge";
@@ -42,7 +43,7 @@ fn main() {
 }
 
 fn usage() {
-    print!(
+    out!(
         "\
 Nutzung: playforge-tweaks <Befehl>
 
@@ -67,38 +68,38 @@ fn require_root(command: &str) {
 }
 
 fn show_status() {
-    println!("Playforge – Status");
-    println!(
+    outln!("Playforge – Status");
+    outln!(
         "  Kernel               : {}",
         util::output_trim("uname", &["-r"]).unwrap_or_default()
     );
-    println!(
+    outln!(
         "  Profil (gespeichert) : {}",
         util::read_trim(PROFILE_FILE).unwrap_or_else(|| "balanced (Standard)".to_string())
     );
 
     if util::have("powerprofilesctl") {
-        println!(
+        outln!(
             "  Power-Profile-Daemon : {}",
             util::output_trim("powerprofilesctl", &["get"]).unwrap_or_else(|| "n/a".to_string())
         );
     } else {
-        println!("  Power-Profile-Daemon : nicht installiert");
+        outln!("  Power-Profile-Daemon : nicht installiert");
     }
 
     if Path::new(GOVERNOR_PATH).exists() {
         if let Some(value) = util::read_trim(GOVERNOR_PATH) {
-            println!("  CPU-Governor         : {value}");
+            outln!("  CPU-Governor         : {value}");
         }
     }
     if Path::new(EPP_PATH).exists() {
         if let Some(value) = util::read_trim(EPP_PATH) {
-            println!("  EPP                  : {value}");
+            outln!("  EPP                  : {value}");
         }
     }
     if Path::new(PLATFORM_PROFILE).exists() {
         if let Some(value) = util::read_trim(PLATFORM_PROFILE) {
-            println!("  Platform-Profil      : {value}");
+            outln!("  Platform-Profil      : {value}");
         }
     }
 
@@ -108,34 +109,34 @@ fn show_status() {
             .replace('\n', " ");
         let zram = zram.trim();
         if zram.is_empty() {
-            println!("  ZRAM                 : nicht aktiv");
+            outln!("  ZRAM                 : nicht aktiv");
         } else {
-            println!("  ZRAM                 : {zram}");
+            outln!("  ZRAM                 : {zram}");
         }
     }
 
-    println!(
+    outln!(
         "  vm.max_map_count     : {}",
         util::output_trim("sysctl", &["-n", "vm.max_map_count"]).unwrap_or_else(|| "?".to_string())
     );
-    println!(
+    outln!(
         "  TCP-Kongestion       : {}",
         util::output_trim("sysctl", &["-n", "net.ipv4.tcp_congestion_control"])
             .unwrap_or_else(|| "?".to_string())
     );
 
     if util::have("gamemoderun") {
-        println!("  gamemode             : installiert");
+        outln!("  gamemode             : installiert");
     } else {
-        println!("  gamemode             : NICHT installiert");
+        outln!("  gamemode             : NICHT installiert");
     }
     if util::have("mangohud") {
-        println!("  MangoHud             : installiert");
+        outln!("  MangoHud             : installiert");
     } else {
-        println!("  MangoHud             : NICHT installiert");
+        outln!("  MangoHud             : NICHT installiert");
     }
 
-    println!("\n  Grafik:");
+    outln!("\n  Grafik:");
     if util::have("lspci") {
         if let Some(text) = util::output("lspci", &["-nnk"]) {
             let mut zeige_folgezeile = false;
@@ -144,16 +145,16 @@ fn show_status() {
                     || line.contains("3D controller")
                     || line.contains("Display controller");
                 if geraet {
-                    println!("    {line}");
+                    outln!("    {line}");
                     zeige_folgezeile = true;
                 } else if zeige_folgezeile && line.contains("Kernel driver in use") {
-                    println!("    {line}");
+                    outln!("    {line}");
                     zeige_folgezeile = false;
                 }
             }
         }
     } else {
-        println!("    lspci nicht verfügbar");
+        outln!("    lspci nicht verfügbar");
     }
 }
 
@@ -229,7 +230,7 @@ fn apply_profile() {
             set_platform_profile("balanced");
         }
     }
-    println!("Profil \"{profile}\" angewendet.");
+    outln!("Profil \"{profile}\" angewendet.");
 }
 
 fn save_profile(profile: &str) {

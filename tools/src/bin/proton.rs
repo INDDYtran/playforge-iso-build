@@ -9,6 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
+use playforge_tools::{out, outln};
 use playforge_tools::util;
 
 const API: &str = "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases";
@@ -69,7 +70,7 @@ fn main() {
     match action {
         "list" => {
             if !Path::new(&tools_dir).is_dir() {
-                println!("Noch keine GE-Proton-Installation vorhanden.");
+                outln!("Noch keine GE-Proton-Installation vorhanden.");
                 return;
             }
             let mut namen: Vec<String> = std::fs::read_dir(&tools_dir)
@@ -83,7 +84,7 @@ fn main() {
                 .unwrap_or_default();
             namen.sort();
             for name in namen {
-                println!("{name}");
+                outln!("{name}");
             }
             return;
         }
@@ -98,15 +99,15 @@ fn main() {
             if !util::quiet("rm", &["-rf", "--", &path]) {
                 util::die_code(&format!("{version} konnte nicht entfernt werden."), 1);
             }
-            println!("Entfernt: {version}");
-            println!("Steam neu starten, damit die Auswahl verschwindet.");
+            outln!("Entfernt: {version}");
+            outln!("Steam neu starten, damit die Auswahl verschwindet.");
             return;
         }
         _ => {}
     }
 
     let tarball_url = if version.is_empty() {
-        println!("Suche neueste GE-Proton-Version …");
+        outln!("Suche neueste GE-Proton-Version …");
         let release = util::output(
             "curl",
             &[
@@ -141,8 +142,8 @@ fn main() {
     util::mkdir_p(&tools_dir);
     let ziel = format!("{tools_dir}/{version}");
     if Path::new(&ziel).is_dir() {
-        println!("{version} ist bereits installiert:");
-        println!("  {ziel}");
+        outln!("{version} ist bereits installiert:");
+        outln!("  {ziel}");
         return;
     }
 
@@ -152,7 +153,7 @@ fn main() {
         util::die_code("Temporäres Verzeichnis konnte nicht angelegt werden.", 1);
     }
 
-    println!("Lade {version} …");
+    outln!("Lade {version} …");
     let archive = tmp.join(format!("{version}.tar.gz"));
     let archive_text = archive.to_string_lossy().into_owned();
     if !util::succeed(
@@ -208,7 +209,7 @@ fn main() {
         );
     }
 
-    println!("Entpacke …");
+    outln!("Entpacke …");
     if !util::succeed("tar", &["-xzf", &archive_text, "-C", &tmp.to_string_lossy()]) {
         let _ = std::fs::remove_dir_all(&tmp);
         util::die_code("Archiv konnte nicht entpackt werden.", 1);
@@ -242,14 +243,14 @@ fn main() {
     }
     let _ = std::fs::remove_dir_all(&tmp);
 
-    println!();
-    println!("Installiert: {ziel}");
-    println!("Steam neu starten und in den Spieleigenschaften unter");
-    println!("'Force the use of a specific Steam Play compatibility tool' auswählen.");
+    outln!();
+    outln!("Installiert: {ziel}");
+    outln!("Steam neu starten und in den Spieleigenschaften unter");
+    outln!("'Force the use of a specific Steam Play compatibility tool' auswählen.");
 }
 
 fn usage() {
-    print!(
+    out!(
         "\
 Nutzung: playforge-proton [Option]
 

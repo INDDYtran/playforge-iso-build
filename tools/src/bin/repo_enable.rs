@@ -8,6 +8,7 @@
 
 use std::path::Path;
 
+use playforge_tools::{out, outln};
 use playforge_tools::util;
 
 const REPO_CONF: &str = "/etc/pacman.d/playforge.conf";
@@ -111,8 +112,8 @@ fn main() {
         util::die_code(&format!("Schlüsseldatei fehlt: {key_path}"), 1);
     }
 
-    println!("  Repository: {repo_url}");
-    println!("  Schlüssel:   {key_path}");
+    outln!("  Repository: {repo_url}");
+    outln!("  Schlüssel:   {key_path}");
 
     util::mkdir_p("/etc/pacman.d");
     let conf_text = util::read(REPO_CONF).unwrap_or_default();
@@ -125,11 +126,11 @@ fn main() {
         }
         util::chmod(REPO_CONF, 0o644);
     } else {
-        println!("  Paketquelle ist bereits konfiguriert.");
+        outln!("  Paketquelle ist bereits konfiguriert.");
     }
 
     if !Path::new("/etc/pacman.d/gnupg").is_dir() {
-        println!("  Initialisiere pacman-Schlüsselring …");
+        outln!("  Initialisiere pacman-Schlüsselring …");
         if !util::succeed("pacman-key", &["--init"]) {
             util::die_code("pacman-key --init ist fehlgeschlagen.", 1);
         }
@@ -156,12 +157,12 @@ fn main() {
         .unwrap_or_else(|| {
             util::die_code("Fingerprint des Repository-Schlüssels nicht lesbar.", 1)
         });
-    println!("  Fingerprint: {fingerprint}");
+    outln!("  Fingerprint: {fingerprint}");
 
     if util::quiet("pacman-key", &["--list-keys", &fingerprint]) {
-        println!("  Repository-Schlüssel ist bereits importiert ({fingerprint}).");
+        outln!("  Repository-Schlüssel ist bereits importiert ({fingerprint}).");
     } else {
-        println!("  Importiere Repository-Schlüssel {fingerprint} …");
+        outln!("  Importiere Repository-Schlüssel {fingerprint} …");
         if !util::succeed("pacman-key", &["--add", &key_path]) {
             util::die_code("pacman-key --add ist fehlgeschlagen.", 1);
         }
@@ -201,18 +202,18 @@ fn main() {
         if !util::write(PACMAN_CONF, &ergaenzt) {
             util::die_code(&format!("{PACMAN_CONF} konnte nicht geschrieben werden."), 1);
         }
-        println!("  /etc/pacman.conf um die Paketquelle ergänzt.");
+        outln!("  /etc/pacman.conf um die Paketquelle ergänzt.");
     } else {
-        println!("  Paketquelle ist bereits in /etc/pacman.conf eingebunden.");
+        outln!("  Paketquelle ist bereits in /etc/pacman.conf eingebunden.");
     }
 
-    println!("  Synchronisiere Paketdatenbank …");
+    outln!("  Synchronisiere Paketdatenbank …");
     if !util::succeed("pacman", &["-Sy", "--noconfirm"]) {
         util::die_code("pacman -Sy ist fehlgeschlagen.", 1);
     }
 
     if install_packages {
-        println!("  Installiere Playforge-Pakete (ersetzt die bisherigen Overlay-Dateien) …");
+        outln!("  Installiere Playforge-Pakete (ersetzt die bisherigen Overlay-Dateien) …");
         let mut args: Vec<&str> = vec!["-S", "--needed", "--noconfirm"];
         for pattern in OVERWRITES {
             args.push("--overwrite");
@@ -222,17 +223,17 @@ fn main() {
         if !util::succeed("pacman", &args) {
             util::die_code("Die Playforge-Pakete konnten nicht installiert werden.", 1);
         }
-        println!("  Installiert:");
+        outln!("  Installiert:");
         let mut query: Vec<&str> = vec!["-Q"];
         query.extend_from_slice(PACKAGES);
         let _ = util::status("pacman", &query);
     }
 
-    println!("\nFertig. Künftige Updates: sudo pacman -Syu (oder Control Center → Updates).");
+    outln!("\nFertig. Künftige Updates: sudo pacman -Syu (oder Control Center → Updates).");
 }
 
 fn usage() {
-    print!(
+    out!(
         "\
 Nutzung: playforge-repo-enable [--no-install]
 
