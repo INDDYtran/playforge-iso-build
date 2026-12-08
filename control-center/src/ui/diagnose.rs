@@ -40,7 +40,7 @@ pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
             });
             if pending {
                 ui.spinner();
-                ui::mono_label(ui, "PRÜFUNG LÄUFT …", theme::MUTED, 9.5);
+                ui::mono_label(ui, "PRÜFUNG LÄUFT …", theme::MUTED, 9.0);
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui::mono_label(ui, "OHNE ADMINISTRATORRECHTE", theme::FAINT, 9.0);

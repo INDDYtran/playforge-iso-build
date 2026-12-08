@@ -700,11 +700,11 @@ impl ControlCenter {
 
                 for tab in Tab::ALL {
                     self.nav_item(ui, tab);
-                    ui.add_space(3.0);
+                    ui.add_space(4.0);
                 }
 
                 ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
-                    ui::mono_label(ui, "RED SECTOR 2.0", theme::FAINT, 8.0);
+                    ui::mono_label(ui, "YOZAKURA · 2026", theme::FAINT, 8.0);
                     ui.add_space(8.0);
                     ui::hairline(ui);
                     ui.add_space(8.0);
@@ -724,44 +724,49 @@ impl ControlCenter {
     }
 
     fn brand(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(Vec2::splat(30.0), Sense::hover());
+        ui.vertical_centered(|ui| {
+            let (rect, _) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::hover());
             let painter = ui.painter();
             let radius = CornerRadius::same(theme::INNER_RADIUS);
-            painter.rect_filled(rect, radius, theme::alpha(theme::ACCENT, 28));
+            painter.rect_filled(rect, radius, theme::mix(theme::NIGHT, theme::RAISED, 0.5));
             painter.rect_stroke(
                 rect,
                 radius,
-                Stroke::new(1.0_f32, theme::ACCENT),
+                Stroke::new(1.0_f32, theme::alpha(theme::ACCENT, 170)),
                 egui::StrokeKind::Inside,
             );
+            // Mondaufgang über zwei Bergzügen – dasselbe Emblem wie die Bildmarke
             let c = rect.center();
-            let apex = c + Vec2::new(0.0, -7.0);
-            for leg in [-7.0_f32, 7.0] {
-                painter.line_segment(
-                    [apex, c + Vec2::new(leg, 6.0)],
-                    Stroke::new(2.0_f32, theme::ACCENT),
+            let moon = Rect::from_center_size(c + Vec2::new(-1.0, -4.0), Vec2::splat(15.0));
+            painter.circle_filled(moon.center(), moon.width() * 0.5, theme::STEEL);
+            painter.circle_filled(
+                moon.center() + Vec2::new(4.5, -2.5),
+                moon.width() * 0.46,
+                theme::mix(theme::NIGHT, theme::RAISED, 0.5),
+            );
+            for (dx, peak) in [(-8.0, 5.0), (2.0, 8.0), (9.0, 4.0)] {
+                painter.rect_filled(
+                    Rect::from_min_max(
+                        Pos2::new(c.x + dx - 5.0, c.y + 14.0 - peak),
+                        Pos2::new(c.x + dx + 5.0, c.y + 14.0),
+                    ),
+                    CornerRadius::same(2),
+                    theme::RAISED,
                 );
             }
-            painter.rect_filled(
-                Rect::from_center_size(c + Vec2::new(0.0, 8.0), Vec2::new(4.0, 4.0)),
-                CornerRadius::same(1),
-                theme::TEXT,
-            );
+            painter.circle_filled(c + Vec2::new(10.0, -10.0), 2.0, theme::ACCENT);
 
-            ui.add_space(2.0);
-            ui.vertical(|ui| {
-                ui.label(
-                    RichText::new("PLAYFORGE")
-                        .font(theme::mono(9.5))
-                        .color(theme::TEXT),
-                );
-                ui.label(
-                    RichText::new("// CONTROL")
-                        .font(theme::mono(8.0))
-                        .color(theme::ACCENT),
-                );
-            });
+            ui.add_space(6.0);
+            ui.label(
+                RichText::new("PLAYFORGE")
+                    .font(theme::mono(8.0))
+                    .color(theme::TEXT),
+            );
+            ui.label(
+                RichText::new("yozakura")
+                    .font(theme::mono(8.0))
+                    .color(theme::ACCENT),
+            );
         });
     }
 
@@ -774,12 +779,12 @@ impl ControlCenter {
         let radius = CornerRadius::same(theme::INNER_RADIUS);
 
         if selected {
-            painter.rect_filled(rect, radius, theme::alpha(theme::ACCENT, 20));
+            painter.rect_filled(rect, radius, theme::alpha(theme::ACCENT, 34));
             let bar = Rect::from_min_size(
                 rect.left_top() + Vec2::new(1.0, 9.0),
-                Vec2::new(2.0, height - 18.0),
+                Vec2::new(2.5, height - 18.0),
             );
-            painter.rect_filled(bar, CornerRadius::same(1), theme::ACCENT);
+            painter.rect_filled(bar, CornerRadius::same(theme::PILL_RADIUS), theme::ACCENT);
         } else if response.hovered() {
             painter.rect_filled(rect, radius, theme::RAISED);
         }
@@ -807,7 +812,7 @@ impl ControlCenter {
             rect.right_top() + Vec2::new(-7.0, 7.0),
             Align2::RIGHT_TOP,
             tab.index(),
-            theme::mono(7.5),
+            theme::mono(8.0),
             if selected {
                 theme::ACCENT
             } else {
@@ -901,23 +906,33 @@ impl ControlCenter {
                         }
                         ui.label(
                             RichText::new(format!("CPU {temp}"))
-                                .font(theme::mono(9.5))
+                                .font(theme::mono(9.0))
                                 .color(theme::MUTED),
                         );
                         ui.label(
                             RichText::new(format!("RAM {ram}"))
-                                .font(theme::mono(9.5))
+                                .font(theme::mono(9.0))
                                 .color(theme::MUTED),
                         );
                         let (rect, _) =
-                            ui.allocate_exact_size(Vec2::new(46.0, 4.0), Sense::hover());
+                            ui.allocate_exact_size(Vec2::new(52.0, 5.0), Sense::hover());
                         let painter = ui.painter();
-                        painter.rect_filled(rect, CornerRadius::same(2), theme::WELL);
+                        let radius = CornerRadius::same(theme::PILL_RADIUS);
+                        painter.rect_filled(rect, radius, theme::WELL);
+                        painter.rect_stroke(
+                            rect,
+                            radius,
+                            Stroke::new(1.0_f32, theme::HAIRLINE),
+                            egui::StrokeKind::Inside,
+                        );
                         let fill = Rect::from_min_size(
                             rect.min,
-                            Vec2::new(rect.width() * ram_fraction.clamp(0.0, 1.0), rect.height()),
+                            Vec2::new(
+                                (rect.width() * ram_fraction.clamp(0.0, 1.0)).max(3.0),
+                                rect.height(),
+                            ),
                         );
-                        painter.rect_filled(fill, CornerRadius::same(2), theme::ACCENT);
+                        painter.rect_filled(fill, radius, theme::ACCENT);
                         ui::badge(ui, "STRG K", theme::FAINT);
                     });
                 });
@@ -956,7 +971,7 @@ impl ControlCenter {
                         .rect_filled(rect, CornerRadius::same(3), color);
                     ui.label(
                         RichText::new(text)
-                            .font(theme::mono(9.5))
+                            .font(theme::mono(9.0))
                             .color(theme::MUTED),
                     );
 
@@ -1003,9 +1018,9 @@ impl ControlCenter {
             .show(ctx, |ui| {
                 ui.set_width(520.0);
                 ui.horizontal(|ui| {
-                    ui::mono_label(ui, "BEFEHLSPALETTE", theme::ACCENT, 9.5);
+                    ui::mono_label(ui, "BEFEHLSPALETTE", theme::ACCENT, 9.0);
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui::mono_label(ui, "ESC ZUM SCHLIESSEN", theme::FAINT, 8.5);
+                        ui::mono_label(ui, "ESC ZUM SCHLIESSEN", theme::FAINT, 8.0);
                     });
                 });
                 ui.add_space(6.0);
@@ -1143,16 +1158,25 @@ impl ControlCenter {
                 bottom: 10,
             }))
             .show(ctx, |ui| {
+                // Dämmerungsverlauf unter dem Inhalt – Indigo nach Violett.
+                let canvas = ui.max_rect();
+                ui::background_wash(
+                    ui.painter(),
+                    canvas,
+                    theme::INK,
+                    theme::mix(theme::NIGHT, theme::RAISED, 0.25),
+                );
+
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
                         ui::kicker(ui, &format!("{} / {}", tab.index(), tab.slug()));
-                        ui.add_space(3.0);
+                        ui.add_space(4.0);
                         ui.label(
-                            RichText::new(tab.title().to_uppercase())
-                                .font(theme::display(27.0))
+                            RichText::new(tab.title())
+                                .font(theme::display(28.0))
                                 .color(theme::TEXT),
                         );
-                        ui.add_space(1.0);
+                        ui.add_space(2.0);
                         ui.label(
                             RichText::new(tab.subtitle())
                                 .font(theme::sans(12.0))

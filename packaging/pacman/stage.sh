@@ -51,12 +51,18 @@ cp -a -- "$base/pacman-repo.asc" "$tools/usr/share/playforge/"
 cp -a -- "$overlay/usr/share/libalpm/hooks" "$tools/usr/share/libalpm/"
 
 cp -a -- "$overlay/etc/environment.d" "$tools/etc/"
+cp -a -- "$overlay/etc/fuzzel" "$tools/etc/"
 cp -a -- "$overlay/etc/gamemode.ini" "$tools/etc/"
+cp -a -- "$overlay/etc/hypr" "$tools/etc/"
+cp -a -- "$overlay/etc/mako" "$tools/etc/"
 cp -a -- "$overlay/etc/modules-load.d" "$tools/etc/"
 cp -a -- "$overlay/etc/security" "$tools/etc/"
 cp -a -- "$overlay/etc/skel" "$tools/etc/"
 cp -a -- "$overlay/etc/sysctl.d" "$tools/etc/"
 cp -a -- "$overlay/etc/udev" "$tools/etc/"
+cp -a -- "$overlay/etc/waybar" "$tools/etc/"
+mkdir -p "$tools/etc/playforge"
+cp -a -- "$overlay/etc/playforge/." "$tools/etc/playforge/"
 mkdir -p "$tools/etc/systemd/system"
 cp -a -- "$overlay/etc/systemd/system/playforge-"* "$tools/etc/systemd/system/"
 cp -a -- "$overlay/etc/systemd/zram-generator.conf" "$tools/etc/systemd/"
@@ -71,7 +77,7 @@ theme="$base/playforge-theme/stage"
 mkdir -p "$theme/etc" "$theme/usr/share" "$theme/usr/local/share/playforge" \
     "$theme/usr/share/color-schemes" "$theme/usr/share/icons" \
     "$theme/usr/share/plasma/look-and-feel" "$theme/usr/share/plymouth/themes" \
-    "$theme/usr/share/wallpapers" "$theme/usr/share/pixmaps"
+    "$theme/usr/share/wallpapers" "$theme/usr/share/pixmaps" "$theme/usr/share/fonts"
 
 cp -a -- "$overlay/etc/plymouth" "$theme/etc/"
 cp -a -- "$overlay/etc/xdg" "$theme/etc/"
@@ -81,6 +87,8 @@ cp -a -- "$overlay/usr/share/pixmaps/playforge-"* "$theme/usr/share/pixmaps/"
 cp -a -- "$overlay/usr/share/plasma/look-and-feel/org.playforge.desktop" "$theme/usr/share/plasma/look-and-feel/"
 cp -a -- "$overlay/usr/share/plymouth/themes/playforge" "$theme/usr/share/plymouth/themes/"
 cp -a -- "$overlay/usr/share/wallpapers/Playforge" "$theme/usr/share/wallpapers/"
+# Geist und Geist Mono: dieselbe Schrift wie in den Programmen und im Branding.
+cp -a -- "$overlay/usr/share/fonts/Geist" "$theme/usr/share/fonts/"
 cp -a -- "$overlay/usr/local/share/playforge/branding" "$theme/usr/local/share/playforge/"
 
 # ---------------------------------------------------------------- control center

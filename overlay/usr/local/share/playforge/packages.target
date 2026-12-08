@@ -4,7 +4,6 @@
 
 # --- Basis ---
 base
-base-devel
 archlinux-keyring
 sudo
 plymouth
@@ -29,22 +28,38 @@ alsa-utils
 alsa-ucm-conf
 sof-firmware
 
-# --- Desktop ---
-plasma-meta
-plasma-nm
-plasma-pa
-bluedevil
+# --- Anmeldung und Sitzung ---
 sddm
-sddm-kcm
-konsole
-dolphin
-ark
-kate
-firefox
-xdg-desktop-portal-kde
+breeze-cursors
 xorg-xwayland
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
 xdg-user-dirs
 udisks2
+
+# --- Hyprland (Standard-Sitzung, Yozakura) ---
+hyprland
+hyprpaper
+hypridle
+hyprlock
+hyprpolkitagent
+waybar
+mako
+fuzzel
+kitty
+network-manager-applet
+pavucontrol
+blueman
+brightnessctl
+playerctl
+grim
+slurp
+cliphist
+wl-clipboard
+libnotify
+noto-fonts
+noto-fonts-emoji
+ttf-dejavu
 
 # --- Grafik ---
 mesa
@@ -79,25 +94,18 @@ lib32-mangohud
 goverlay
 vkd3d
 lib32-vkd3d
-ananicy-cpp
-corectrl
 irqbalance
 lib32-vulkan-mesa-layers
 
 # --- Werkzeuge ---
-git
-rsync
 openssl
 flatpak
-btop
-nvtop
-fastfetch
 7zip
 unzip
 unrar
 cabextract
+xdg-utils
 nano
-vim
 man-db
 man-pages
 ntfs-3g
@@ -105,7 +113,6 @@ exfatprogs
 dosfstools
 e2fsprogs
 btrfs-progs
-xfsprogs
 gptfdisk
 parted
 grub

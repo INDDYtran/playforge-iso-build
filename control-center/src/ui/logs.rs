@@ -60,7 +60,7 @@ pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
         match &logs {
             None => {
                 if !pending {
-                    ui::mono_label(ui, "PROTOKOLL WIRD GELADEN …", theme::FAINT, 9.5);
+                    ui::mono_label(ui, "PROTOKOLL WIRD GELADEN …", theme::FAINT, 9.0);
                 }
             }
             Some(Err(error)) => {

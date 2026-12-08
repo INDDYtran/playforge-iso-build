@@ -1,0 +1,116 @@
+// Playforge – waybar im Design «Yozakura»
+//
+// Systemweite Vorgabe. Eigene Fassung: ~/.config/waybar/config.jsonc
+// (waybar sucht zuerst dort).
+
+{
+  "layer": "top",
+  "position": "top",
+  "height": 34,
+  "spacing": 6,
+  "margin": "6 10 0 10",
+  "modules-left": [
+    "hyprland/workspaces",
+    "hyprland/window"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "cpu",
+    "memory",
+    "temperature",
+    "backlight",
+    "network",
+    "pulseaudio",
+    "battery",
+    "tray",
+    "hyprland/language",
+    "custom/power"
+  ],
+
+  "hyprland/workspaces": {
+    "format": "{name}",
+    "on-click": "activate",
+    "persistent-workspaces": {
+      "*": [1, 2, 3]
+    }
+  },
+
+  "hyprland/window": {
+    "format": "{}",
+    "max-length": 64,
+    "separate-outputs": true
+  },
+
+  "clock": {
+    "format": "{:%H:%M}",
+    "format-alt": "{:%A, %d. %B %Y}",
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "on-click": "notify-send 'Playforge' 'Yozakura · Hyprland' -t 2500"
+  },
+
+  "cpu": {
+    "format": "{usage}% ",
+    "tooltip": true,
+    "interval": 5
+  },
+
+  "memory": {
+    "format": "{}% ",
+    "tooltip-format": "{used:0.1f} GiB von {total:0.1f} GiB"
+  },
+
+  "temperature": {
+    "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input",
+    "critical-threshold": 88,
+    "format": "{temperatureC}°C",
+    "format-critical": "{temperatureC}°C !",
+    "tooltip": false
+  },
+
+  "backlight": {
+    "format": "{percent}%",
+    "on-scroll-up": "brightnessctl set 5%+",
+    "on-scroll-down": "brightnessctl set 5%-",
+    "tooltip": false
+  },
+
+  "battery": {
+    "states": { "good": 95, "warning": 25, "critical": 10 },
+    "format": "{capacity}% {icon}",
+    "format-icons": ["▁", "▄", "▆", "▇", "█"],
+    "max-length": 24
+  },
+
+  "network": {
+    "format-wifi": "{essid} ({signalStrength}%)",
+    "format-ethernet": "{ipaddr}/{cidr}",
+    "format-disconnected": "getrennt",
+    "tooltip-format": "{ifname}: {ipaddr}",
+    "on-click": "nm-connection-editor"
+  },
+
+  "pulseaudio": {
+    "format": "{volume}%",
+    "format-muted": "stumm",
+    "on-click": "pavucontrol",
+    "scroll-step": 3
+  },
+
+  "hyprland/language": {
+    "format": "{}"
+  },
+
+  "tray": {
+    "icon-size": 16,
+    "spacing": 6
+  },
+
+  "custom/power": {
+    "format": "⏻ Abmelden",
+    "tooltip": true,
+    "tooltip-format": "Sitzung beenden (Hyprland)",
+    "on-click": "hyprctl dispatch exit"
+  }
+}

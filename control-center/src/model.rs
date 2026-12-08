@@ -41,6 +41,7 @@ pub struct OsInfo {
     pub hostname: String,
     pub uptime_secs: Option<f64>,
     pub session: String,
+    pub default_session: String,
     pub boot_mode: String,
     pub secure_boot: Option<bool>,
     pub systemd: String,
@@ -122,8 +123,8 @@ impl GpuVendor {
 
     pub fn color(self) -> Color32 {
         match self {
-            GpuVendor::Nvidia => Color32::from_rgb(118, 185, 0),
-            GpuVendor::Amd => Color32::from_rgb(237, 28, 36),
+            GpuVendor::Nvidia => theme::OK,
+            GpuVendor::Amd => theme::ERROR,
             GpuVendor::Intel => theme::INFO,
             GpuVendor::Virtual => theme::MUTED,
             GpuVendor::Other => theme::ACCENT,

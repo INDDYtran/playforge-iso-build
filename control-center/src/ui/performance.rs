@@ -165,7 +165,7 @@ pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
             "Begrenzt den Shader-Cache in /etc/environment.d. Ein größerer Cache \
              vermeidet Nachladen bei Spielstarts.",
         );
-        ui.add_space(11.0);
+        ui.add_space(12.0);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
             for size in ["4G", "8G", "12G", "16G", "32G"] {
@@ -199,7 +199,7 @@ pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
                 );
             });
         });
-        ui.add_space(9.0);
+        ui.add_space(10.0);
         ui::mono_label(ui, "WIRKT NACH DER NÄCHSTEN ANMELDUNG", theme::FAINT, 9.0);
     });
 }
@@ -245,11 +245,11 @@ fn option(
 
     let square = Rect::from_min_size(rect.left_top() + Vec2::new(14.0, 16.0), Vec2::splat(7.0));
     if selected {
-        painter.rect_filled(square, CornerRadius::ZERO, accent);
+        painter.rect_filled(square, CornerRadius::same(2), accent);
     } else {
         painter.rect_stroke(
             square,
-            CornerRadius::ZERO,
+            CornerRadius::same(2),
             Stroke::new(1.0_f32, theme::FAINT),
             StrokeKind::Inside,
         );

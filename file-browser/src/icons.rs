@@ -60,7 +60,7 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
         let points: Vec<Pos2> = points.iter().map(|&(x, y)| point(x, y)).collect();
         painter.add(Shape::convex_polygon(points, fill, Stroke::NONE));
     };
-    let radius = |_factor: f32| CornerRadius::ZERO;
+    let radius = |_factor: f32| CornerRadius::same(3);
 
     match icon {
         Icon::Folder => {
@@ -182,7 +182,7 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             );
             painter.rect_filled(
                 Rect::from_min_max(point(0.44, 0.64), point(0.58, 0.88)),
-                CornerRadius::ZERO,
+                CornerRadius::same(2),
                 crate::theme::INK,
             );
         }

@@ -46,7 +46,7 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
                 } else {
                     color.gamma_multiply(0.55)
                 };
-                painter.rect_filled(tile, CornerRadius::ZERO, fill);
+                painter.rect_filled(tile, CornerRadius::same(1), fill);
             }
         }
         Icon::Gauge => {
@@ -59,12 +59,12 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
             let body = Rect::from_center_size(c, Vec2::new(1.72 * r, 1.02 * r));
             painter.rect_filled(
                 body,
-                CornerRadius::ZERO,
+                CornerRadius::same(1),
                 color.gamma_multiply(0.16),
             );
             painter.rect_stroke(
                 body,
-                CornerRadius::ZERO,
+                CornerRadius::same(1),
                 st,
                 egui::StrokeKind::Inside,
             );
@@ -93,7 +93,7 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
             );
             painter.rect_stroke(
                 screen,
-                CornerRadius::ZERO,
+                CornerRadius::same(1),
                 st,
                 egui::StrokeKind::Inside,
             );
@@ -142,7 +142,7 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
             let frame = Rect::from_center_size(c, Vec2::new(1.78 * r, 1.36 * r));
             painter.rect_stroke(
                 frame,
-                CornerRadius::ZERO,
+                CornerRadius::same(1),
                 st,
                 egui::StrokeKind::Inside,
             );
@@ -206,13 +206,13 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
             let square = Rect::from_center_size(c, Vec2::splat(1.18 * r));
             painter.rect_stroke(
                 square,
-                CornerRadius::ZERO,
+                CornerRadius::same(1),
                 st,
                 egui::StrokeKind::Inside,
             );
             painter.rect_filled(
                 Rect::from_center_size(c, Vec2::splat(0.40 * r)),
-                CornerRadius::ZERO,
+                CornerRadius::same(1),
                 color.gamma_multiply(0.85),
             );
             for i in [-0.34_f32, 0.0, 0.34] {
@@ -255,7 +255,7 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
                 );
                 painter.rect_filled(
                     bar,
-                    CornerRadius::ZERO,
+                    CornerRadius::same(1),
                     color.gamma_multiply(if i == 1 { 1.0 } else { 0.55 }),
                 );
             }
@@ -274,13 +274,13 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
                 Rect::from_min_size(c + Vec2::new(-0.20 * r, -0.20 * r), Vec2::splat(0.88 * r));
             painter.rect_stroke(
                 back,
-                CornerRadius::ZERO,
+                CornerRadius::same(1),
                 Stroke::new(w * 0.85, color.gamma_multiply(0.6)),
                 egui::StrokeKind::Inside,
             );
             painter.rect_stroke(
                 front,
-                CornerRadius::ZERO,
+                CornerRadius::same(1),
                 st,
                 egui::StrokeKind::Inside,
             );

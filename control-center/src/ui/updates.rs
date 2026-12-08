@@ -59,7 +59,7 @@ fn status_card(cc: &mut ControlCenter, ui: &mut egui::Ui) {
 
         match &report {
             None => {
-                ui::mono_label(ui, "NOCH KEINE PRÜFUNG DURCHGEFÜHRT", theme::FAINT, 9.5);
+                ui::mono_label(ui, "NOCH KEINE PRÜFUNG DURCHGEFÜHRT", theme::FAINT, 9.0);
             }
             Some(report) => {
                 if let Some(error) = &report.error {
@@ -225,7 +225,7 @@ fn github_card(cc: &mut ControlCenter, ui: &mut egui::Ui, snap: &Snapshot) {
             if ui
                 .add_enabled(cc.helper_available && !busy, egui::Button::new(
                     RichText::new("ROLLBACK")
-                        .font(theme::mono(9.5))
+                        .font(theme::mono(9.0))
                         .color(theme::MUTED),
                 ))
                 .clicked()
@@ -248,16 +248,16 @@ fn github_card(cc: &mut ControlCenter, ui: &mut egui::Ui, snap: &Snapshot) {
                 download.fraction,
             );
             if !download.message.is_empty() {
-                ui.add_space(5.0);
-                ui::mono_label(ui, &download.message.to_uppercase(), theme::FAINT, 8.5);
+                ui.add_space(6.0);
+                ui::mono_label(ui, &download.message.to_uppercase(), theme::FAINT, 8.0);
             }
             if download.finished {
-                ui.add_space(9.0);
+                ui.add_space(10.0);
                 match download.ok {
                     Some(true) => ui::notice(ui, Icon::Check, theme::OK, "Geprüft und bereit zur Installation."),
                     _ => ui::notice(ui, Icon::Warn, theme::ERROR, "Download unbrauchbar – nichts wird installiert."),
                 };
-                ui.add_space(9.0);
+                ui.add_space(10.0);
                 ui.horizontal(|ui| {
                     if let Some(path) = &ready {
                         if ui::primary(ui, "Jetzt installieren").clicked() {
@@ -368,7 +368,7 @@ fn iso_card(cc: &mut ControlCenter, ui: &mut egui::Ui) {
                 });
                 if let Some(name) = release.iso_name() {
                     ui.add_space(6.0);
-                    ui::mono_label(ui, &name, theme::MUTED, 9.5);
+                    ui::mono_label(ui, &name, theme::MUTED, 9.0);
                 }
                 ui.add_space(10.0);
                 ui.add_enabled_ui(!busy && cc.helper_available, |ui| {
@@ -381,7 +381,7 @@ fn iso_card(cc: &mut ControlCenter, ui: &mut egui::Ui) {
 
         if let Some(download) = &download {
             if download.finished {
-                ui.add_space(9.0);
+                ui.add_space(10.0);
                 ui::mono_label(
                     ui,
                     &download.path.to_string_lossy(),
@@ -412,7 +412,7 @@ fn auto_card(cc: &mut ControlCenter, ui: &mut egui::Ui, snap: &Snapshot) {
         ui.add_space(10.0);
 
         ui::kicker(ui, "Intervall");
-        ui.add_space(5.0);
+        ui.add_space(6.0);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
             for (value, label) in [("off", "Aus"), ("daily", "Täglich"), ("weekly", "Wöchentlich")] {

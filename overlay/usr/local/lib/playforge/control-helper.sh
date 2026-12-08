@@ -28,6 +28,9 @@ Befehle:
       MangoHud-Profil für neue Konten und den aufrufenden Benutzer schreiben
   service <start|stop|restart|enable|disable> <unit>
       einen der freigegebenen systemd-Dienste schalten
+  session <hyprland|other>
+      Standard-Sitzung für die nächste Anmeldung setzen
+      (/etc/playforge/session und SDDM-Vorauswahl)
   cpu <governor> <epp>
       CPU-Governor und Energy-Performance-Preference setzen und beim
       Booten über playforge-cpu-tune.service wiederherstellen
@@ -321,6 +324,25 @@ case "$command" in
             die "systemctl $action $unit ist fehlgeschlagen."
         fi
         printf '%s: %s ausgeführt.\n' "$unit" "$action"
+        ;;
+    session)
+        [[ $# -eq 1 ]] || die "session <hyprland|other>"
+        case "$1" in
+            hyprland | other) ;;
+            *) die "Unbekannte Sitzung: $1" ;;
+        esac
+        if [[ "$1" == hyprland ]] && ! command -v Hyprland >/dev/null 2>&1; then
+            die "Hyprland ist nicht installiert – zuerst 'sudo playforge-hyprland --install' ausführen."
+        fi
+        install -d -m 0755 /etc/playforge
+        printf '%s\n' "$1" >/etc/playforge/session
+        # SDDM kennt kein DefaultSession; die Vorauswahl steht in state.conf.
+        session_file="$(/usr/local/lib/playforge/wayland-session 2>/dev/null || true)"
+        if [[ -n "$session_file" && -w /var/lib/sddm/state.conf ]]; then
+            sed -i "s|^Session=.*|Session=$(basename "$session_file" .desktop)|" \
+                /var/lib/sddm/state.conf
+        fi
+        printf 'Anmeldung beim nächsten Start: %s.\n' "$1"
         ;;
     cpu)
         [[ $# -eq 2 ]] || die "cpu <governor> <epp>"

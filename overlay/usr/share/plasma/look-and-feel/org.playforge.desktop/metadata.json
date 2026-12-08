@@ -7,15 +7,15 @@
       }
     ],
     "Category": "Global Themes",
-    "Description": "ASCII-Brutalismus für Playforge: tiefes Schwarz, Papierweiß, Arch-Blau, Monospace-Typografie, harte Kanten und ein eigener Splashscreen.",
-    "Description[de]": "ASCII-Brutalismus für Playforge: tiefes Schwarz, Papierweiß, Arch-Blau, Monospace-Typografie, harte Kanten und ein eigener Splashscreen.",
-    "Description[en]": "ASCII brutalism for Playforge: deep black, paper white, Arch blue, monospace typography, hard edges and a custom splash screen.",
+    "Description": "Yozakura für Playforge: Nachtindigo, Kirschblüte, Mondlicht, weiche Rundungen und ein eigener Splashscreen.",
+    "Description[de]": "Yozakura für Playforge: Nachtindigo, Kirschblüte, Mondlicht, weiche Rundungen und ein eigener Splashscreen.",
+    "Description[en]": "Yozakura for Playforge: night indigo, cherry blossom, moonlight, soft rounding and a custom splash screen.",
     "Id": "org.playforge.desktop",
     "License": "GPL-2.0-or-later",
     "Name": "Playforge",
     "Name[de]": "Playforge",
     "Name[en]": "Playforge",
-    "Version": "2.0",
+    "Version": "3.0",
     "Website": "https://github.com/INDDYtran/playforge-iso-build"
   }
 }

@@ -6,13 +6,14 @@ pacman-Pakete:
 | Paket | Inhalt |
 |---|---|
 | `playforge-tools` | Skripte, systemd-Units, Konfiguration, Snapshot-Hook, Repository-Schlüssel |
-| `playforge-theme` | KDE-Theme, Wallpaper, Plymouth-, SDDM- und Bootmenü-Grafik |
+| `playforge-theme` | Theme, Wallpaper, Plymouth-, SDDM- und Bootmenü-Grafik |
 | `playforge-control-center` | Rust-Binary, Desktop-Eintrag und Icon |
 | `playforge-files` | Dateibrowser-Binary, Desktop-Eintrag und Icon |
 
 Damit gibt es Versionen, Abhängigkeiten, `pacman -Syu`, Downgrade über den
-Paketcache oder eine ältere Datei aus der Quelle — und keine Dateien mehr, die
-nur per Tar-Overlay ersetzt werden.
+Paketcache oder eine ältere Datei aus der Quelle — statt Dateien, die nur per
+Tar-Overlay ersetzt werden. Der Tar-Updater bleibt als Notfallweg für ältere
+Installationen bestehen.
 
 ## Quelle
 

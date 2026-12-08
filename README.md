@@ -2,7 +2,7 @@
 
 **Playforge** ist eine auf Arch Linux basierende, für Gaming optimierte Distribution.
 Sie wird aus dem offiziellen `archiso`-Releng-Profil gebaut und bringt einen
-Live-Desktop (KDE Plasma, Wayland), einen Installer und ein auf Spiele
+Live-Desktop (Hyprland, Wayland), einen Installer und ein auf Spiele
 abgestimmtes Paket- und Konfigurationsset mit.
 
 > Kein offizielles Arch-Linux-Projekt. Playforge ist ein eigenständiges Profil
@@ -12,7 +12,9 @@ abgestimmtes Paket- und Konfigurationsset mit.
 
 - **Kernel:** `linux-zen` (Desktop-/Gaming-Kernel) auf dem installierten System,
   `linux` + `linux-zen` auf dem Live-Medium
-- **Desktop:** KDE Plasma (Wayland), SDDM, PipeWire, NetworkManager, BlueZ
+- **Desktop:** Hyprland (Wayland), SDDM, PipeWire, NetworkManager, BlueZ
+- **Sitzungswerkzeuge:** waybar, fuzzel, mako, kitty, hyprpaper, hypridle,
+  hyprlock, xdg-desktop-portal-hyprland
 - **Gaming:** Steam, Lutris, Wine, Winetricks, GameMode (+ 32-Bit), Gamescope,
   MangoHud (+ 32-Bit), GOverlay, VKD3D
 - **Grafik:** Mesa, Vulkan (RADV/ANV/NVK), VA-API, LACT, 32-Bit-Treiber
@@ -21,8 +23,11 @@ abgestimmtes Paket- und Konfigurationsset mit.
   Shader-Cache-Limit, Gamecontroller-udev-Regeln, Leistungsprofile
 - **Werkzeuge:** `playforge-install`, `playforge-doctor`, `playforge-tweaks`,
   `playforge-run`, `playforge-update`, `playforge-proton`,
-  `playforge-snapshot`, `playforge-rollback`, `playforge-control-center`,
+  `playforge-snapshot`, `playforge-rollback`, `playforge-theme`,
+  `playforge-hyprland`, `playforge-repo-enable`, `playforge-control-center`,
   `playforge-files`
+- **Paketquelle:** signierte pacman-Quelle mit `playforge-tools`,
+  `playforge-theme`, `playforge-control-center` und `playforge-files`
 
 ## Voraussetzungen für den Build
 
@@ -32,7 +37,7 @@ abgestimmtes Paket- und Konfigurationsset mit.
   in `/etc/pacman.conf` `[multilib]` einkommentieren, danach `sudo pacman -Sy`
 - `rust` für Control Center und Dateibrowser (`sudo pacman -S --needed rust`);
   im Builder-Container ist Rust enthalten, auf einem Arch-Host ohne Rust wird
-  das ISO ohne die beiden Rust-Apps gebaut (Warnung am Ende von `build.sh`)
+  das ISO ohne die beiden Rust-Apps gebaut (Warnung von `build.sh`)
 - ca. 25 GB freier Speicher, 8 GB RAM empfohlen
 - Internetzugang
 
@@ -82,7 +87,7 @@ serielle Protokoll liegt unter `out/smoke-test.log`.
 Das ISO übergibt dafür `console=tty0 console=ttyS0,115200n8`; die grafische
 Konsole bleibt über `tty0` erhalten. Der Marker belegt, dass das Live-Setup
 (Overlay, Benutzer, Dienste) abgeschlossen wurde, nicht dass die grafische
-KDE-Sitzung oder GPU-Treiber funktionieren.
+Hyprland-Sitzung oder GPU-Treiber funktionieren.
 
 Zusätzlich meldet `live-setup` die erkannte Wayland-Sitzung als
 `PLAYFORGE_SESSION=<name>` auf derselben Konsole. Fehlt diese Zeile, bricht
@@ -122,11 +127,12 @@ BalenaEtcher o. Ä. verwenden.
 
 ## Reproduzierbarer ISO-Build im Container / CI
 
-Für Windows, macOS und Linux gibt es einen gepinnten Arch-Builder-Container. Er
-nutzt einen festen Arch-Linux-Archive-Snapshot statt der tagesaktuellen Mirrors,
-führt `build.sh` aus, prüft BIOS-/UEFI-Bootabbild, Kernel, Initramfs und
-SquashFS, startet danach den QEMU-Boot-Smoke-Test und legt ISO, SHA256,
-`smoke-test.log` und `BUILD-INFO.txt` in `out/` ab.
+Für Windows, macOS und Linux gibt es einen Arch-Builder-Container mit gepinntem
+Basis-Image. Standardmäßig nutzt er die tagesaktuellen Mirrors, mit
+`ARCHIVE_DATE` einen festen Archive-Snapshot. Er führt `build.sh` aus, prüft
+BIOS-/UEFI-Bootabbild, Kernel, Initramfs und SquashFS, startet danach den
+QEMU-Boot-Smoke-Test und legt ISO, SHA256, `smoke-test.log` und
+`BUILD-INFO.txt` in `out/` ab.
 
 ### Lokal (Docker/Podman)
 
@@ -174,7 +180,7 @@ Der Wrapper legt `.cache/pacman` an und bindet es in den Container als
 `/var/cache/pacman/pkg` ein. Pacman verwendet vorhandene Paketarchive weiter und
 lädt nur fehlende Versionen. Der Cache enthält reine Paketdateien, keine
 aufgelösten Abhängigkeiten; Auflösung und Signaturprüfung erfolgen weiterhin
-gegen den gepinnten Snapshot. Löschen ist gefahrlos:
+gegen den gewählten Snapshot bzw. die aktuellen Mirrors. Löschen ist gefahrlos:
 
 ```bash
 rm -rf .cache/pacman
@@ -208,22 +214,30 @@ wartet auf `PLAYFORGE_LIVE_READY`, das `live-setup` nach dem Kopieren des
 Overlays und dem Anlegen des Live-Benutzers schreibt. Das Artefakt enthält ISO,
 `.sha256`, `BUILD-INFO.txt` und `smoke-test.log`; bei einem Fehler wird das
 serielle Protokoll zusätzlich als eigenes Artefakt hochgeladen. Geprüft wird
-der Abschluss des Live-Setups, nicht die grafische KDE-Sitzung oder GPU/Audio.
+der Abschluss des Live-Setups, nicht die grafische Sitzung oder GPU/Audio.
 Der Boot-Test läuft unter TCG und kann einige Minuten dauern; der Timeout liegt
-bei 1200 Sekunden.
+bei 1200 Sekunden. Optional prüft ein eigener Lauf eine minimale Installation
+im Live-System (`install_test` im Workflow bzw.
+`scripts/install-smoke-test.sh`).
+
+Weitere Workflows: `publish-iso.yml` veröffentlicht das ISO als Release,
+`publish-pacman.yml` baut die signierte Paketquelle, `publish-update.yml` das
+Systemupdate, `prune-iso-releases.yml` entfernt alte ISO-Releases.
 
 ### Reproduzierbarkeit
 
-Basis-Image-Digest, Arch-Archive-Snapshot und `SOURCE_DATE_EPOCH` sind gepinnt.
-Damit sind Paketstand und Zeitstempel für denselben Quellstand festgelegt.
+Basis-Image-Digest und `SOURCE_DATE_EPOCH` sind festgelegt; mit gesetztem
+`ARCHIVE_DATE` auch der Paketstand. Ohne `ARCHIVE_DATE` kommen die Pakete von
+den aktuellen Mirrors, dann ist nur der Zeitstempel reproduzierbar.
 Bit-identische ISOs sind mit `archiso` derzeit nicht garantiert (u. a.
 Dateireihenfolge/Timestamps in SquashFS); `archiso` Issue #247 beschreibt die
-Grenzen. Wenn du Basis-Image und Snapshot aktualisierst, tue es gemeinsam, sonst
-kann der ältere Schlüsselring des Images neuere Pakete nicht verifizieren.
+Grenzen. Wenn du mit festem `ARCHIVE_DATE` arbeitest, aktualisiere Basis-Image
+und Snapshot gemeinsam, sonst kann der ältere Schlüsselring des Images neuere
+Pakete nicht verifizieren.
 
-Die Paketcaches ändern die Versionsauflösung nicht: Bei gepinntem Snapshot
-verwendet Pacman nur Cache-Dateien mit passendem Namen und prüft weiterhin die
-Signaturen. Sie sind reine Download-Beschleuniger.
+Die Paketcaches ändern die Versionsauflösung nicht: Pacman verwendet nur
+Cache-Dateien mit passendem Namen und prüft weiterhin die Signaturen. Sie sind
+reine Download-Beschleuniger.
 
 **Hinweis zur Artefaktgröße:** GitHub-Actions-Artefakte sind auf 10 GB pro
 Artefakt begrenzt; das ISO ist mehrere GB groß (typisch 2–4 GB). Bei privaten Repositories
@@ -239,7 +253,9 @@ erlaubt höchstens 2 GiB pro Release-Asset – ein ISO hat rund 3 GB, deshalb
 besteht jedes Release aus Teilen:
 
 ```bash
-gh release download iso-c07c9f780149 -R INDDYtran/playforge-iso-build
+iso_tag=$(gh release list -R INDDYtran/playforge-iso-build --limit 20 \
+  --json tagName --jq '[.[] | select(.tagName | startswith("iso-"))][0].tagName')
+gh release download "$iso_tag" -R INDDYtran/playforge-iso-build
 cat playforge-*.iso.part-* > playforge.iso
 sha256sum -c playforge-*.iso.sha256
 sudo dd if=playforge.iso of=/dev/sdX bs=4M status=progress oflag=sync
@@ -250,21 +266,22 @@ Die Prüfsummendatei ist zusätzlich als `*.sha256.sig` signiert. Der
 `overlay/usr/local/share/playforge/signing/update-signing.pub`:
 
 ```bash
+iso_sha=$(ls playforge-*.iso.sha256)   # nach dem Download
 openssl pkeyutl -verify -pubin -inkey update-signing.pub -rawin \
-  -in playforge-2026.11.22-x86_64.iso.sha256 \
-  -sigfile playforge-2026.11.22-x86_64.iso.sha256.sig
+  -in "$iso_sha" -sigfile "$iso_sha.sig"
 ```
 
 Die Teile lassen sich auch einzeln über die Release-Seite herunterladen;
 `REJOIN.txt` im Release nennt Reihenfolge und Prüfsummen, `*.parts.sha256`
-prueft die Teile einzeln. Veröffentlicht wird automatisch von
-`.github/workflows/publish-iso.yml` nach jedem erfolgreichen ISO-Build oder
-manuell mit einer Build-ID. Das Release `system-update` bleibt bewusst das
+prüft die Teile einzeln. `.github/workflows/publish-iso.yml` veröffentlicht
+automatisch nur Builds aus `main` und `v*`-Tags; andere Branches und eine
+bestimmte Build-ID lassen sich manuell über „Run workflow“ veröffentlichen.
+Das Release `system-update` bleibt bewusst das
 „latest“-Release, weil `playforge-update` seine Dateien von dort holt.
 
 ## Installation
 
-Das Live-System startet direkt in KDE Plasma (Benutzer `gamer`, ohne Passwort).
+Das Live-System startet direkt in Hyprland (Benutzer `gamer`, ohne Passwort).
 Im Terminal oder über das Desktop-Symbol:
 
 ```bash
@@ -280,7 +297,10 @@ Der Installer:
 5. legt Benutzer, Locale, Tastatur, Hostname, zram und Dienste an,
 6. installiert systemd-boot (UEFI) bzw. GRUB (BIOS) und einen
    `linux-lts`-Fallback-Eintrag,
-7. installiert bei Bedarf den NVIDIA-Treiber.
+7. installiert bei Bedarf den NVIDIA-Treiber,
+8. richtet die signierte Playforge-Paketquelle ein und installiert daraus
+   `playforge-tools`, `playforge-theme`, `playforge-control-center` und
+   `playforge-files`.
 
 **Voraussetzungen:** 32 GB Datenträger (mehr für Spiele), Internetzugang,
 UEFI- oder BIOS-System. Eine vorhandene Windows-Installation auf derselben
@@ -288,9 +308,10 @@ Platte wird nicht erhalten – der Installer partitioniert die ganze Platte neu.
 
 ### NVIDIA
 
-Der Installer bietet NVIDIA nur für Turing (RTX 20xx) oder neuer an
-(`nvidia-open-dkms`). Ältere Karten laufen mit Mesa/NVK (Live-Medium und
-Basissystem nutzen `nouveau`/NVK). Bei aktivem Secure Boot müssen die per DKMS
+Für NVIDIA führt der Installer `nvidia-open-dkms` als Option für Turing
+(RTX 20xx) oder neuer; die Grafikkartengeneration prüft er nicht. Ältere
+Karten laufen mit Mesa/NVK (Live-Medium und Basissystem nutzen
+`nouveau`/NVK). Bei aktivem Secure Boot müssen die per DKMS
 gebauten Module signiert werden, sonst laden sie nicht; im Zweifel Secure Boot
 im UEFI deaktivieren. Der DKMS-Build dauert bei der Installation einige Minuten.
 
@@ -311,18 +332,51 @@ Das Profil wird in `/etc/playforge/profile` gespeichert und beim Booten von
 Paketinfos in einem Archiv und entschärft Benutzer-, Host- und Gerätenamen.
 Der Pfad steht am Ende; vor dem Teilen hineinsehen.
 
+### Paketquelle (pacman)
+
+Die Playforge-eigenen Bestandteile kommen aus einer eigenen, signierten
+pacman-Quelle statt nur aus dem Overlay:
+
+| Paket | Inhalt |
+| --- | --- |
+| `playforge-tools` | Skripte, systemd-Units, Konfiguration, Snapshot-Hook, Repository-Schlüssel |
+| `playforge-theme` | Theme, Wallpaper, Plymouth- und SDDM-Grafik |
+| `playforge-control-center` | Control Center als Binary, Eintrag und Icon |
+| `playforge-files` | Dateibrowser als Binary, Eintrag und Icon |
+
+Der Installer richtet die Quelle automatisch ein. Auf bestehenden Systemen
+einmalig:
+
+```bash
+sudo playforge-repo-enable   # Schlüssel importieren, Quelle eintragen, Pakete installieren
+sudo pacman -Syu
+```
+
+Die Quelle steht unter
+`https://inddytran.github.io/playforge-iso-build/x86_64`, die Konfiguration in
+`/etc/pacman.d/playforge.conf`, der öffentliche Schlüssel unter
+`/usr/share/playforge/pacman-repo.asc`. Danach laufen Updates über
+`sudo pacman -Syu` (oder Control Center → Arch-Basis); ältere Versionen lassen
+sich aus dem Paketcache installieren. Details:
+`packaging/pacman/README.md`.
+
 ### Systemupdate ohne neues ISO
 
+Auf Systemen mit installierter Paketquelle gehören die Playforge-Dateien
+pacman; `playforge-update` erkennt das und verweist auf `pacman -Syu`. Der
+folgende Tar-Weg bleibt für ältere Installationen ohne Paketquelle und als
+Notfall (`PLAYFORGE_UPDATE_LEGACY=1`).
+
 `playforge-update` holt die Playforge-Systemdateien – Skripte, Theme,
-Konfiguration und das Control Center – aus einem GitHub-Release und ersetzt
-nur diese Dateien. Kernel, Pakete, Bootloader und Benutzerdaten bleiben
+Konfiguration, Control Center und Dateibrowser – aus einem GitHub-Release und
+ersetzt nur diese Dateien. Kernel, Pakete, Bootloader und Benutzerdaten bleiben
 unangetastet; es wird also kein neues ISO gebraucht.
 
 ```bash
 playforge-update --check      # gibt es etwas Neues? (Exit 10 = ja)
 sudo playforge-update         # anwenden
 sudo playforge-update --dry-run   # zeigen, was getauscht würde
-sudo playforge-update --rollback  # letzte Sicherung zurückholen
+sudo playforge-update --rollback  # letzte Sicherung zurückholen (nur ohne Paketquelle)
 ```
 
 Ablauf: Das Skript liest `playforge-update.version` aus dem Release
@@ -347,18 +401,20 @@ PLAYFORGE_UPDATE_ROOT=/tmp/testwurzel
 Damit man nicht selbst nachsehen muss, prüft `playforge-update-check.timer` das
 Update einmal täglich (plus 10 Minuten nach dem Booten) und schreibt das
 Ergebnis still nach `/var/lib/playforge/update-status`. Der Tab „Updates“ im
-Control Center zeigt darauf „Update verfügbar“ mit installierter und neuer
-Version, wie lange die Prüfung her ist und ob der Timer läuft. Installiert
-wird dabei nichts: Wer das Update will, führt `sudo playforge-update` aus.
-Der Timer wird bei der Installation eingeschaltet und von `playforge-update`
-nachgeholt, falls er auf einem älteren System noch fehlt.
+Control Center zeigt darauf „Update verfügbar“ bzw. „aktuell“, die installierte
+Version und den Zustand des Prüf-Timers. Installiert
+wird dabei nichts: Wer das Update will, führt `sudo pacman -Syu` aus (ohne
+Paketquelle `sudo playforge-update`). Der Installer schaltet den Timer ein;
+auf dem Tar-Weg holt `playforge-update` ihn nach, falls er auf einem älteren
+System noch fehlt.
 
 Veröffentlicht wird das Update von `.github/workflows/publish-update.yml`:
-bei Änderungen an `overlay/` oder `control-center/` und manuell über
-"Run workflow". Der Lauf baut das Control Center im Builder-Container, packt
-Overlay und Binary zu `playforge-update.tar.gz` (mit `manifest.tsv`) und lädt
-Archiv, Prüfsumme und Version in das Release `system-update`. Paketupdates
-(pacman, Flatpak) macht dieses Werkzeug bewusst nicht.
+bei Änderungen an `overlay/`, `control-center/`, `file-browser/` oder den
+Build-Skripten und manuell über "Run workflow". Der Lauf baut Control Center
+und Dateibrowser im Builder-Container, packt Overlay und beide Binaries zu
+`playforge-update.tar.gz` (mit `manifest.tsv`) und lädt Archiv, Prüfsumme und
+Version in das Release `system-update`. Paketupdates (pacman, Flatpak) macht
+dieses Werkzeug bewusst nicht.
 
 ### Signaturen
 
@@ -403,27 +459,34 @@ ins Leere.
 
 ### Playforge-Theme
 
-Live-System und installiertes System verwenden das globale KDE-Theme
-`org.playforge.desktop` im Design **ASCII Brutal**: tiefes Schwarz (#000),
-Papierweiß, Arch-Blau (#1793D1), Monospace-Typografie und harte Kanten ohne
-Rundungen. Dazu gehören Playforge-Wallpaper mit ASCII-Wappen und Raster,
-ein eigener Startbildschirm (Splash), ein angepasster
-SDDM-Anmeldebildschirm und ein Icon-Theme auf Breeze-Basis.
+Live-System und installiertes System verwenden das Design **Yozakura**
+(Nachtkirschblüte): Anime-Nacht über Schichtbergen, Nachtindigo als
+Grundfläche, Kirschblüte als Akzent, Mondlicht für Auszeichnungen, weiche
+Rundungen statt harter Kanten. Dazu gehören das Playforge-Wallpaper
+(Mond, Torii, Kirschzweig, treibende Blütenblätter), ein eigener
+Splashscreen, der SDDM-Anmeldebildschirm, das Plymouth-Theme und ein
+Icon-Theme auf Breeze-Basis.
 
 | Rolle | Farbe |
 | --- | --- |
-| Grundfläche | `#000000` |
-| Karten und Flächen | `#060606` / `#101010` |
-| Text | `#F2F2EC` |
-| Akzent | `#1793D1` (Arch-Blau) |
-| Status | `#37E08A` OK, `#FFC53D` Warnung, `#FF5A4A` Fehler |
+| Grundfläche | `#120F24` (Nachtindigo) |
+| Karten und Flächen | `#221B3C` / `#2E264C` |
+| Text | `#FFF6EE` (Mondlicht) |
+| Akzent | `#F2A6B8` (Kirschblüte) |
+| Auszeichnung | `#F6D696` (Gold) |
+| Status | `#96D8B2` OK, `#F0C882` Warnung, `#EC828C` Fehler |
+
+Hyprland, waybar, fuzzel, mako, hyprlock und kitty nutzen dieselben Werte
+(siehe `/etc/hypr`, `/etc/waybar`, `/etc/fuzzel`, `/etc/mako`). Die Schriften Geist
+und Geist Mono liegen systemweit unter `/usr/share/fonts/Geist/` und werden
+von `playforge-theme` mit ausgeliefert; dieselben Dateien bündeln auch Control
+Center und Dateibrowser ein.
 
 Die Bildmarken (Wallpaper, Boot-Splash, Splash-Vorschau, Logo) erzeugt
-`scripts/generate-branding.py` deterministisch aus der mitgelieferten
-Geist Mono; die SVG-Icons liegen direkt im Overlay. Die Einrichtung übernimmt
-`/usr/local/lib/playforge/apply-theme.sh`; beim ersten Login wendet
-`/usr/local/lib/playforge/apply-user-theme.sh` das Theme zusätzlich auf die
-Plasma-Sitzung an (u. a. Wallpaper).
+`scripts/generate-branding.py` deterministisch; die SVG-Icons liegen direkt
+im Overlay. Die Einrichtung übernimmt
+`/usr/local/lib/playforge/apply-theme.sh` (SDDM-Theme, Geist-Schriften); das
+Wallpaper kommt von hyprpaper aus `/etc/hypr/hyprpaper.conf`.
 
 Theme in der laufenden Sitzung erneut anwenden:
 
@@ -431,9 +494,9 @@ Theme in der laufenden Sitzung erneut anwenden:
 playforge-theme
 ```
 
-Das Theme lässt sich wie jedes globale KDE-Theme unter
-*Systemeinstellungen → Erscheinungsbild → Globales Design* wechseln; die
-Playforge-Varianten bleiben dort auswählbar.
+Ein KDE-Plasma-Theme liegt weiterhin bei, falls Plasma später nachinstalliert
+wird: `org.playforge.desktop` erscheint dann unter
+*Systemeinstellungen → Erscheinungsbild → Globales Design*.
 
 ### Boot-Splash
 
@@ -442,50 +505,73 @@ selbst und umgeht damit Firmware, die den Arch-Kernel nicht direkt starten
 kann (u. a. VirtualBox mit aktiviertem EFI).
 
 Der Start ist von der Initramfs bis zum Login durchgehend gebrandet:
-Plymouth zeigt das ASCII-Wappen in Arch-Blau auf tiefem Schwarz, dazu einen
-blinkenden Blockcursor (`/usr/share/plymouth/themes/playforge`); das
-BIOS-Bootmenü nutzt dieselbe Grafik und SDDM sowie der Plasma-Splash setzen
-das Design fort. `build.sh`
+Plymouth zeigt die Anime-Nacht mit Emblem und Blütenlicht-Rahmen
+(`/usr/share/plymouth/themes/playforge`); das
+BIOS-Bootmenü und der SDDM-Anmeldebildschirm setzen das Design fort. `build.sh`
 trägt den `plymouth`-Hook in die archiso-Konfiguration ein, nimmt das Theme
 über `FILES=` mit in die Initramfs und prüft anschließend, dass es dort
 ankommt. Der Installer (`configure-target.sh`) richtet Hook und Kernelzeile
-(`splash quiet loglevel=3`) auch im Zielsystem ein; `playforge-update`
-liefert Theme-Änderungen an bestehende Installationen nach.
+(`splash quiet loglevel=3`) auch im Zielsystem ein; auf paketverwalteten
+Systemen kommt das Theme aus der Paketquelle, der Tar-Updater liefert
+Änderungen an ältere Installationen nach.
 
 Splash dauerhaft abschalten: `splash` aus der Kernelzeile entfernen
 (systemd-boot: `/boot/loader/entries/*.conf`, GRUB: `GRUB_CMDLINE_LINUX_DEFAULT`).
 
 ### Grafik und Sitzung (Wayland)
 
-Plasma läuft auf Wayland; seit Plasma 6.8 gibt es die X11-Sitzung nicht mehr.
-X11-Programme laufen über `xorg-xwayland` (Steam, Proton, ältere Spiele),
-Firefox wird per `MOZ_ENABLE_WAYLAND=1` in
+Playforge startet in **Hyprland**; weitere Wayland-Sitzungen bietet SDDM an,
+sobald sie installiert sind. X11-Programme laufen über `xorg-xwayland` (Steam,
+Proton, ältere Spiele), Firefox wird per `MOZ_ENABLE_WAYLAND=1` in
 `/etc/environment.d/90-playforge.conf` auf Wayland festgelegt.
 
-`/usr/local/lib/playforge/wayland-session` ermittelt die vorhandene
-Wayland-Sitzungsdatei: Plasma 6.8 nennt sie `plasma`, ARCHIVE_DATE-Stände bis
-6.7 nennen sie `plasmawayland`. `live-setup` und `configure-target.sh` tragen
-sie als Autologin- bzw. Standard-Sitzung ein; SDDM kennt kein
-`DefaultSession`, die Vorauswahl steht in `/var/lib/sddm/state.conf`.
+Die bevorzugte Sitzung steht in `/etc/playforge/session` (`hyprland`). Der
+Helfer `/usr/local/lib/playforge/wayland-session` liest diese Vorgabe, nimmt
+`hyprland.desktop` und weicht sonst auf die erste installierte Sitzung aus –
+eine selbst nachinstallierte Sitzung bleibt also immer anmeldbar. `live-setup`
+und `configure-target.sh` tragen das Ergebnis als Autologin- bzw.
+Standard-Sitzung ein; SDDM kennt kein `DefaultSession`, die Vorauswahl steht
+in `/var/lib/sddm/state.conf`.
+
+Umschalten und einrichten:
+
+```bash
+playforge-hyprland                      # Status: Sitzung, Pakete, Vorgaben
+sudo playforge-hyprland --install       # Hyprland und Helfer nachinstallieren
+sudo playforge-hyprland --on            # Hyprland als Anmeldung (Standard)
+sudo playforge-hyprland --off           # Vorgabe löschen, SDDM wählt selbst
+playforge-hyprland --setup-user         # Systemvorgaben nach ~/.config kopieren
+```
+
+Die Konfiguration liegt systemweit unter `/etc/hypr` (hyprland.conf,
+hyprpaper.conf, hypridle.conf), `/etc/waybar`, `/etc/mako` und `/etc/fuzzel`;
+eigene Dateien im Nutzer haben immer Vorrang. `kitty` kommt aus
+`/etc/skel/.config/kitty/kitty.conf`.
 
 Bei NVIDIA setzt der Installer `nvidia_drm.modeset=1` in die Kernelzeile,
-ohne das KWin keine Wayland-Sitzung aufbaut. Der Anmeldebildschirm bleibt der
-X11-Greeter; der Wayland-Greeter gilt in SDDM 0.21 als experimentell.
+ohne das weder KWin noch Hyprland eine Wayland-Sitzung aufbaut. Der
+Anmeldebildschirm bleibt der X11-Greeter; der Wayland-Greeter gilt in SDDM
+0.21 als experimentell.
 
 ### Playforge Control Center
 
 `playforge-control-center` bündelt Systemstatus und Einstellungen in einer
-Rust-Applikation (egui). Ein einzelnes Binary ohne Laufzeitabhängigkeiten,
-also ohne GTK/Qt-Bibliotheken und ohne Webserver. Start über das
-Anwendungsmenü oder `playforge-control-center`.
+Rust-Applikation (egui). Ein einzelnes Binary ohne Webserver und ohne
+GTK/Qt-Bibliotheken; es nutzt die systemüblichen X11-/Wayland-Bibliotheken.
+Start über das Anwendungsmenü oder `playforge-control-center`.
 
 - **Übersicht** – Kernel, CPU, RAM/zram, GPU, Vulkan, Paketstand und eine
   Checkliste, was für Steam und Proton eingerichtet ist
+- **Arch-Basis** – laufender Kernel, Keyring, pacman-Version, Spiegelliste,
+  `pacman -Syu` mit Live-Ausgabe, Kernel-Status und Wartung
+- **Updates** – pacman-, AUR- und Flatpak-Prüfung, GitHub-Systemupdate mit
+  Rollback, ISO-Download sowie ein systemd-Timer für tägliche oder wöchentliche
+  Automatik
+- **Gaming** – GameMode-Parameter in `/etc/gamemode.ini`, MangoHud-Profile und
+  ein Konfigurator für `playforge-run`-Startoptionen
 - **Leistung** – Profil `performance`/`balanced`/`reset` über
   `playforge-tweaks`, Live-Werte (Governor, EPP, `vm.max_map_count`, BBR) und
   das Shader-Cache-Limit
-- **Gaming** – GameMode-Parameter in `/etc/gamemode.ini`, MangoHud-Profile und
-  ein Konfigurator für `playforge-run`-Startoptionen
 - **Grafik** – GPUs mit Kernel-Treiber, Vulkan-ICDs, 32-Bit-Unterstützung,
   `vulkaninfo --summary` und `nvidia-smi`
 - **Feintuning** – CPU-Governor und Energy-Performance-Preference (dauerhaft
@@ -493,9 +579,8 @@ Anwendungsmenü oder `playforge-control-center`.
   `vm.vfs_cache_pressure`, `vm.max_map_count` und Inotify-Limits,
   Datenträger-Scheduler per udev-Regel sowie `MESA_GLTHREAD`,
   `AMD_VULKAN_ICD` und `RADV_PERFTEST`
-- **Updates** – pacman-, AUR- und Flatpak-Prüfung, `pacman -Syu` mit
-  Live-Ausgabe, optional Flatpak und reflector-Spiegel sowie ein
-  systemd-Timer für tägliche oder wöchentliche Automatik
+- **Presets** – fertige Bündel für Competitive, Balanced, Kino, Leise und
+  Handheld (Profil, CPU, Shader-Cache, GameMode, MangoHud, Kernel-Parameter)
 - **Dienste** – Start/Stopp und Autostart der Playforge-relevanten
   systemd-Units
 - **Diagnose** – `playforge-doctor` aufbereitet nach OK, Warnung und Fehler
@@ -508,7 +593,7 @@ und Werte gegen feste Listen; freie Pfade oder Unit-Namen nimmt er nicht an.
 Das Feintuning landet in `/etc/playforge/cpu.conf`,
 `/etc/sysctl.d/99-playforge-zz-tuning.conf`,
 `/etc/udev/rules.d/60-playforge-io-scheduler.rules` und
-`/etc/environment.d/90-playforge.conf`. Der Updater schreibt
+`/etc/environment.d/90-playforge.conf`. Das Control Center schreibt
 `/etc/playforge/updates.conf` sowie
 `/etc/systemd/system/playforge-autoupdate.{service,timer}` und merkt sich den
 letzten Lauf in `/var/lib/playforge/last-update`.
@@ -551,8 +636,9 @@ bash scripts/build-file-browser.sh   # out/file-browser/playforge-files
 ```
 
 `build.sh` baut auch diese App automatisch, sofern `cargo` vorhanden ist, und
-legt sie in das Live-System und in die Installation. Das Systemupdate
-(`playforge-update`) liefert sie an bestehende Installationen nach.
+legt sie in das Live-System und in die Installation. Auf paketverwalteten
+Systemen kommt sie mit `pacman -Syu`; der Tar-Updater liefert sie an ältere
+Installationen nach.
 
 ### Spiele mit GameMode/MangoHud/Gamescope starten
 
@@ -613,17 +699,25 @@ flatpak install flathub com.heroicgameslauncher.hgl
 build.sh                     Build-Skript (Arch-Host)
 Dockerfile                   Gepinnter Arch-Builder-Container
 .dockerignore                Build-Kontext des Containers
-.github/workflows/           GitHub Actions: ISO bauen und als Artefakt ablegen
+.github/workflows/           ISO-Build, Release, Paketquelle, Systemupdate, Aufräumen
 scripts/
   build-iso-container.sh     Lokaler Docker-/Podman-Build
   build-control-center.sh    Control Center (Rust) lokal bauen
   build-file-browser.sh      Dateibrowser (Rust) lokal bauen
   pack-update.sh             Systemupdate-Archiv für das GitHub-Release bauen
+  publish-iso-parts.sh       ISO in Release-Teile unter 2 GiB zerlegen
   sign-release-assets.sh     Release-Dateien mit Ed25519 signieren
   generate-signing-key.sh    neues Signaturschlüsselpaar erzeugen
   container-entrypoint.sh    Build, Verify, Boot-Test und BUILD-INFO im Container
   verify-iso.sh              BIOS-/UEFI-/Kernel-/SquashFS-Prüfung
+  verify-latest-release.sh   prüft, dass system-update „latest“ bleibt
   boot-smoke-test.sh         QEMU/OVMF-Boottest mit serieller Konsole
+  install-smoke-test.sh      minimale Installation im Live-System testen
+packaging/pacman/            Signierte pacman-Quelle (PKGBUILDs, Build, Prüfung)
+  build-repo.sh              Pakete bauen, Datenbank signieren
+  check-coverage.sh          jede Overlay-Datei genau einem Paket zuordnen
+  playforge-*/PKGBUILD       Pakete für Tools, Theme, Control Center, Files
+design/                      Schriften und HTML-Vorschauen (Control-Center-Mockup)
 control-center/              Control Center für Linux (Rust, egui)
   src/                       Fenster, Seiten, Systemabfragen, Aktionen
   Cargo.toml                 Abhängigkeiten und Release-Profil
@@ -635,13 +729,20 @@ profile/                     Overlay auf das archiso-Releng-Profil
   airootfs/                  Nur Live-System (SDDM-Autologin, Live-Setup)
 overlay/                     Dateien für Live-System *und* Installation
   etc/                       pacman.conf (multilib), Sysctl, zram, GameMode, udev, skel
-  etc/xdg/                   KDE-Standardwerte und Theme-Autostart
+  etc/hypr/                  Hyprland, hyprpaper und hypridle (Yozakura)
+  etc/waybar/                Panel-Konfiguration und CSS
+  etc/mako/                  Benachrichtigungen
+  etc/fuzzel/                Anwender
+  etc/xdg/                   KDE-Standardwerte (nur für nachinstalliertes Plasma)
   usr/local/bin/             playforge-install/-doctor/-tweaks/-run/-theme,
-                             playforge-proton, playforge-snapshot/-rollback
-  usr/local/lib/playforge/   configure-target.sh, control-helper.sh, Theme-Skripte
-  usr/local/share/playforge/ Paketliste des Zielsystems
+                             playforge-proton, playforge-snapshot/-rollback,
+                             playforge-hyprland, playforge-update,
+                             playforge-repo-enable
+  usr/local/lib/playforge/   configure-target.sh, control-helper.sh,
+                             wayland-session, Theme-Skripte
+  usr/local/share/playforge/ Paketliste, Signaturschlüssel und Branding
   usr/share/                 Theme, Wallpaper, Farbschema, Icons, Logo,
-                             Menüeintrag des Control Centers
+                             Menüeinträge, Plymouth-Theme und Snapshot-Hook
 scripts/generate-branding.py Bildmarken (Wallpaper, Splash, Logo) erzeugen
 ```
 
@@ -656,13 +757,22 @@ nicht versioniert.
 - Kein Secure-Boot-Signing.
 - Snapshots gibt es nur auf btrfs und sie werden vor pacman-Transaktionen
   angelegt; zurückholen geht über ein Live-Medium (`playforge-rollback`), nicht
-  aus dem laufenden System. Der Installer richtet dafür kein eigenes
-  Snapshot-Werkzeug ein.
-- Kein eigenes Paket-Repository; AUR ist nicht vorkonfiguriert. GE-Proton
-  (`playforge-proton`) und Flathub sind vorbereitet, für andere AUR-Pakete wie
-  `vkbasalt` muss der AUR weiterhin manuell eingerichtet werden.
+  aus dem laufenden System. Der Installer liefert Hook und `playforge-snapshot`
+  mit, aber keine grafische Oberfläche für Snapshots.
+- Die eigene Paketquelle enthält nur die vier Playforge-Bestandteile, kein
+  vollständiges Distributions-Repository; AUR ist nicht vorkonfiguriert.
+  GE-Proton (`playforge-proton`) und Flathub sind vorbereitet; für andere
+  AUR-Pakete wie `vkbasalt` muss der AUR weiterhin manuell eingerichtet werden
+  (`sudo pacman -S --needed base-devel git`).
 - Der Live-Desktop läuft bei NVIDIA ohne proprietären Treiber (nouveau/NVK).
-- Der automatische Boot-Test prüft nur den Abschluss des Live-Setups über einen
-  seriellen Marker; Grafik, GPU-Treiber, Audio und der Installer werden in QEMU
-  nicht getestet.
+- Hyprland ist die einzige mitgelieferte Sitzung, aber nicht gegen
+  Anticheat-Spiele getestet; die Spiele laufen trotzdem, weil ihre eigenen
+  Launcher (Steam, Lutris) unter Hyprland über XWayland starten. Eine andere
+  Sitzung lässt sich nachinstallieren, SDDM bietet sie dann automatisch an.
+- Die Hyprland-Konfiguration liegt systemweit unter `/etc/hypr`; eigene
+  Dateien im Nutzer verdecken sie, ohne dass Playforge sie überschreibt.
+- Der automatische Boot-Test prüft den Abschluss des Live-Setups und die
+  erkannte Wayland-Sitzung über serielle Marker; Grafik, GPU-Treiber und Audio
+  werden in QEMU nicht getestet. Der Installationstest läuft nur auf
+  Anforderung und prüft eine minimale Installation.
 - Arch ist ein Rolling Release: Updates können manuelle Eingriffe erfordern.

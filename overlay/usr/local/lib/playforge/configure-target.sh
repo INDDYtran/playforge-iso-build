@@ -25,7 +25,7 @@ fi
 chmod 0755 /usr/local/bin/playforge-* 2>/dev/null || true
 chmod 0755 /usr/local/lib/playforge/*.sh 2>/dev/null || true
 
-# Playforge-Theme systemweit einrichten (SDDM, Plasma-Stil).
+# Playforge-Theme systemweit einrichten (SDDM, Schriften).
 /usr/local/lib/playforge/apply-theme.sh || warn "Playforge-Theme konnte nicht vollständig eingerichtet werden."
 
 info "Zeitzone"
@@ -94,7 +94,7 @@ visudo -cf /etc/sudoers >/dev/null
 
 info "Grafiktreiber"
 # Wayland braucht bei NVIDIA den Kernel-DRM-Modus von Anfang an; ohne ihn
-# baut KWin keine Wayland-Sitzung auf.
+# baut Hyprland keine Wayland-Sitzung auf.
 gpu_options=""
 case "$GPU" in
     nvidia)
@@ -132,8 +132,8 @@ systemctl set-default graphical.target
 
 info "Anmeldesitzung"
 # SDDM 0.21 kennt kein DefaultSession; die Vorauswahl steht in state.conf
-# (siehe sddm-state.conf(5)). Den Pfad liefert wayland-session, weil Plasma 6.8
-# die Sitzung plasma nennt und ARCHIVE_DATE-Stände bis 6.7 plasmawayland.
+# (siehe sddm-state.conf(5)). Den Dateipfad liefert wayland-session, damit kein
+# Sitzungsname hartkodiert wird.
 write_sddm_state() {
     local session_file
     session_file=$(bash /usr/local/lib/playforge/wayland-session) || return 1

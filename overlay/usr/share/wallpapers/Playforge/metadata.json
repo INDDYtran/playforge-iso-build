@@ -5,15 +5,15 @@
         "Name": "Playforge"
       }
     ],
-    "Description": "Tiefschwarze Playforge-Tapete im ASCII-Brutalismus mit Arch-Blau, Raster und Monospace-Typografie.",
-    "Description[de]": "Tiefschwarze Playforge-Tapete im ASCII-Brutalismus mit Arch-Blau, Raster und Monospace-Typografie.",
-    "Description[en]": "Deep black Playforge wallpaper in ASCII brutalism with Arch blue, a fine grid and monospace typography.",
+    "Description": "Anime-Nacht über Schichtbergen: Mondlicht, Kirschblütenzweig, Torii und treibende Blütenblätter.",
+    "Description[de]": "Anime-Nacht über Schichtbergen: Mondlicht, Kirschblütenzweig, Torii und treibende Blütenblätter.",
+    "Description[en]": "Anime night over layered mountains: moonlight, a cherry branch, a torii and drifting petals.",
     "Id": "Playforge",
     "License": "CC-BY-SA-4.0",
     "Name": "Playforge",
     "Name[de]": "Playforge",
     "Name[en]": "Playforge",
-    "Version": "2.0"
+    "Version": "3.0"
   },
   "X-KDE-PlasmaImageWallpaper": true
 }

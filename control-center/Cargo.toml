@@ -8,8 +8,8 @@ license = "GPL-2.0-or-later"
 
 [dependencies]
 # `glow` statt `wgpu`: kleineres Binary, keine zusätzliche Shader-Übersetzung.
-# Wayland und X11 sind beide aktiv, damit die App auf Plasma (Wayland) und
-# unter Xorg läuft.
+# Wayland und X11 sind beide aktiv, damit die App unter Hyprland und in einer
+# Xorg-Sitzung läuft.
 eframe = { version = "0.31", default-features = false, features = [
     "accesskit",
     "default_fonts",

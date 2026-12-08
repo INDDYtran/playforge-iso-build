@@ -1,13 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <rect x="4" y="4" width="248" height="248" fill="#000000"/>
-  <rect x="4" y="4" width="248" height="248" fill="none" stroke="#F2F2EC" stroke-width="5"/>
-  <g fill="none" stroke="#1793D1" stroke-width="18" stroke-linejoin="miter" stroke-linecap="butt">
-    <path d="M128 62 L52 190"/>
-    <path d="M128 62 L204 190"/>
+  <!-- Playforge – Yozakura: Mondaufgang über Schichtbergen, Kirschblüten -->
+  <defs>
+    <linearGradient id="pf-night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c1736"/>
+      <stop offset="1" stop-color="#120f24"/>
+    </linearGradient>
+    <clipPath id="pf-frame"><rect x="12" y="12" width="232" height="232" rx="52"/></clipPath>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="52" fill="url(#pf-night)"/>
+  <g clip-path="url(#pf-frame)">
+    <circle cx="128" cy="96" r="70" fill="#fff6ee" opacity="0.10"/>
+    <circle cx="124" cy="98" r="60" fill="#fff6ee"/>
+    <circle cx="150" cy="80" r="54" fill="#221b3c"/>
+    <path d="M12 200 L58 160 L92 190 L132 146 L176 192 L212 164 L244 200 L244 244 L12 244 Z" fill="#2e264c"/>
+    <path d="M12 244 L64 200 L108 234 L150 202 L200 240 L244 210 L244 244 Z" fill="#1c1736"/>
+    <g fill="#f2a6b8">
+      <ellipse cx="186" cy="72" rx="11" ry="13" transform="rotate(-24 186 72)"/>
+      <ellipse cx="206" cy="96" rx="8" ry="10" transform="rotate(18 206 96)"/>
+      <ellipse cx="172" cy="104" rx="6" ry="7" transform="rotate(-40 172 104)"/>
+    </g>
   </g>
-  <g fill="none" stroke="#1793D1" stroke-width="13" stroke-linejoin="miter" stroke-linecap="butt">
-    <path d="M128 104 L86 174"/>
-    <path d="M128 104 L170 174"/>
-  </g>
-  <rect x="118" y="198" width="20" height="20" fill="#F2F2EC"/>
+  <rect x="12" y="12" width="232" height="232" rx="52" fill="none" stroke="#f2a6b8" stroke-width="6" stroke-opacity="0.85"/>
 </svg>

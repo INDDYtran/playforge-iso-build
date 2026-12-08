@@ -177,6 +177,10 @@ fn basis(cc: &ControlCenter, ui: &mut egui::Ui) {
 
 fn quick_presets(cc: &mut ControlCenter, ui: &mut egui::Ui) {
     let current = cc.profile_choice.clone();
+    let helper = cc.helper_available;
+    let active = crate::presets::ALL
+        .iter()
+        .position(|preset| crate::presets::profile_matches(preset.id, &current));
     let mut choice: Option<&'static str> = None;
 
     ui::panel_titled(ui, "Presets", "ein klick · viele werte", |ui| {
@@ -185,16 +189,46 @@ fn quick_presets(cc: &mut ControlCenter, ui: &mut egui::Ui) {
             "Setzt Leistung, HUD, shader-Cache und Kernel-Parameter in einem Zug.",
         );
         ui.add_space(10.0);
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
-            for preset in crate::presets::ALL.iter() {
-                let active = crate::presets::profile_matches(preset.id, &current);
-                ui.allocate_ui(Vec2::new(186.0, 0.0), |ui| {
-                    if ui::preset_tile(ui, preset.name, preset.tag, preset.desc, active).clicked() {
-                        choice = Some(preset.id);
-                    }
-                });
+        if let Some(index) = ui::preset_bar(
+            ui,
+            &crate::presets::ALL.iter().map(|p| p.name).collect::<Vec<_>>(),
+            active,
+            helper,
+        ) {
+            choice = Some(crate::presets::ALL[index].id);
+        }
+        ui.add_space(10.0);
+        if let Some(index) = active {
+            let preset = &crate::presets::ALL[index];
+            ui::kv(ui, "aktiv", preset.name);
+            ui::kv(ui, "wirkt auf", &format!("{} Werte", preset.rows.len()));
+        } else {
+            ui::hint(
+                ui,
+                "Noch kein Preset gesetzt – der aktuelle Stand bleibt, bis du eines anwendest.",
+            );
+        }
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            if ui::ghost(ui, "Alle Presets").clicked() {
+                cc.tab = crate::app::Tab::Presets;
             }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui::mono_label(
+                    ui,
+                    if active.is_some() {
+                        "PROFIL GESETZT"
+                    } else {
+                        "KEIN PRESET GESETZT"
+                    },
+                    if active.is_some() {
+                        theme::ACCENT_GLOW
+                    } else {
+                        theme::FAINT
+                    },
+                    8.5,
+                );
+            });
         });
     });
 

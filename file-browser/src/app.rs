@@ -409,7 +409,7 @@ impl FilesApp {
                 egui::Frame::new()
                     .fill(theme::INK)
                     .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
-                    .inner_margin(Margin::symmetric(12, 16)),
+                    .inner_margin(Margin::symmetric(10, 14)),
             )
             .show(ctx, |ui| {
                 self.brand(ui);
@@ -450,7 +450,7 @@ impl FilesApp {
 
                 ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
                     ui.label(
-                        RichText::new("PLAYFORGE FILES // ASCII BRUTAL")
+                        RichText::new("playforge files · yozakura")
                             .font(theme::mono(8.0))
                             .color(theme::FAINT),
                     );
@@ -466,11 +466,15 @@ impl FilesApp {
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(Vec2::splat(30.0), Sense::hover());
             let painter = ui.painter();
-            painter.rect_filled(rect, CornerRadius::ZERO, theme::INK);
+            painter.rect_filled(
+                rect,
+                CornerRadius::same(theme::INNER_RADIUS),
+                theme::mix(theme::NIGHT, theme::RAISED, 0.5),
+            );
             painter.rect_stroke(
                 rect,
-                CornerRadius::ZERO,
-                Stroke::new(1.0_f32, theme::TEXT),
+                CornerRadius::same(theme::INNER_RADIUS),
+                Stroke::new(1.0_f32, theme::alpha(theme::ACCENT, 170)),
                 egui::StrokeKind::Inside,
             );
             icons::paint(
@@ -482,12 +486,12 @@ impl FilesApp {
             ui.add_space(4.0);
             ui.vertical(|ui| {
                 ui.label(
-                    RichText::new("PLAYFORGE")
-                        .font(theme::mono(11.0))
+                    RichText::new("Playforge")
+                        .font(theme::display(12.5))
                         .color(theme::TEXT),
                 );
                 ui.label(
-                    RichText::new("// FILES")
+                    RichText::new("files · yozakura")
                         .font(theme::mono(8.0))
                         .color(theme::ACCENT),
                 );
@@ -508,12 +512,7 @@ impl FilesApp {
                 egui::Frame::new()
                     .fill(theme::INK)
                     .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
-                    .inner_margin(Margin {
-                        left: 14,
-                        right: 14,
-                        top: 9,
-                        bottom: 9,
-                    }),
+                    .inner_margin(Margin::symmetric(16, 8)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
@@ -666,15 +665,15 @@ impl FilesApp {
                 egui::Frame::new()
                     .fill(theme::INK)
                     .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
-                    .inner_margin(Margin::symmetric(14, 5)),
+                    .inner_margin(Margin::symmetric(16, 5)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(Vec2::splat(7.0), Sense::hover());
-                    ui.painter().rect_filled(rect, CornerRadius::ZERO, color);
+                    ui.painter().rect_filled(rect, CornerRadius::same(theme::INNER_RADIUS), color);
                     ui.label(
                         RichText::new(message)
-                            .font(theme::mono(9.5))
+                            .font(theme::mono(9.0))
                             .color(theme::MUTED),
                     );
 
@@ -736,9 +735,9 @@ impl FilesApp {
 
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(theme::INK).inner_margin(Margin {
-                left: 18,
-                right: 14,
-                top: 12,
+                left: 22,
+                right: 18,
+                top: 16,
                 bottom: 10,
             }))
             .show(ctx, |ui| {
@@ -820,7 +819,7 @@ impl FilesApp {
                 egui::Frame::new()
                     .fill(theme::INK)
                     .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
-                    .inner_margin(Margin::symmetric(14, 16)),
+                    .inner_margin(Margin::symmetric(18, 15)),
             )
             .show(ctx, |ui| {
                 section_label(ui, "AUSWAHL");
@@ -846,10 +845,10 @@ impl FilesApp {
                 ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::hover());
                     ui.painter()
-                        .rect_filled(rect, CornerRadius::ZERO, theme::RAISED);
+                        .rect_filled(rect, CornerRadius::same(theme::INNER_RADIUS), theme::RAISED);
                     ui.painter().rect_stroke(
                         rect,
-                        CornerRadius::ZERO,
+                        CornerRadius::same(theme::INNER_RADIUS),
                         Stroke::new(1.0_f32, theme::HAIRLINE_STRONG),
                         egui::StrokeKind::Inside,
                     );
@@ -1263,14 +1262,14 @@ fn draw_row(ui: &mut egui::Ui, entry: &Entry, selected: bool) -> RowResponse {
     let painter = ui.painter();
 
     if selected {
-        painter.rect_filled(rect, CornerRadius::ZERO, theme::alpha(theme::ACCENT, 26));
+        painter.rect_filled(rect, CornerRadius::same(theme::INNER_RADIUS), theme::alpha(theme::ACCENT, 26));
         let bar = Rect::from_min_size(
             rect.left_top() + Vec2::new(0.0, 0.0),
             Vec2::new(3.0, ROW_HEIGHT),
         );
-        painter.rect_filled(bar, CornerRadius::ZERO, theme::ACCENT);
+        painter.rect_filled(bar, CornerRadius::same(theme::INNER_RADIUS), theme::ACCENT);
     } else if response.hovered() {
-        painter.rect_filled(rect, CornerRadius::ZERO, theme::alpha(theme::TEXT, 8));
+        painter.rect_filled(rect, CornerRadius::same(theme::INNER_RADIUS), theme::alpha(theme::TEXT, 8));
     }
 
     icons::paint(
@@ -1319,7 +1318,7 @@ fn draw_row(ui: &mut egui::Ui, entry: &Entry, selected: bool) -> RowResponse {
         egui::pos2(date_right, rect.center().y),
         Align2::RIGHT_CENTER,
         fs::format_time(entry.modified),
-        theme::mono(9.5),
+        theme::mono(9.0),
         theme::FAINT,
     );
 
@@ -1367,7 +1366,7 @@ fn icon_button(ui: &mut egui::Ui, icon: Icon, tooltip: &str, enabled: bool) -> e
 
     if hovered {
         ui.painter()
-            .rect_filled(rect, CornerRadius::ZERO, theme::RAISED);
+            .rect_filled(rect, CornerRadius::same(theme::INNER_RADIUS), theme::RAISED);
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
 
@@ -1394,11 +1393,11 @@ fn place_row(ui: &mut egui::Ui, label: &str, icon: Icon, active: bool) -> egui::
     let painter = ui.painter();
 
     if active {
-        painter.rect_filled(rect, CornerRadius::ZERO, theme::alpha(theme::ACCENT, 26));
+        painter.rect_filled(rect, CornerRadius::same(theme::INNER_RADIUS), theme::alpha(theme::ACCENT, 26));
         let bar = Rect::from_min_size(rect.left_top() + Vec2::new(0.0, 0.0), Vec2::new(3.0, 30.0));
-        painter.rect_filled(bar, CornerRadius::ZERO, theme::ACCENT);
+        painter.rect_filled(bar, CornerRadius::same(theme::INNER_RADIUS), theme::ACCENT);
     } else if response.hovered() {
-        painter.rect_filled(rect, CornerRadius::ZERO, theme::alpha(theme::TEXT, 8));
+        painter.rect_filled(rect, CornerRadius::same(theme::INNER_RADIUS), theme::alpha(theme::TEXT, 8));
     }
 
     icons::paint(
@@ -1434,7 +1433,7 @@ fn field_row(ui: &mut egui::Ui, label: &str, value: String) {
     ui.horizontal(|ui| {
         ui.label(
             RichText::new(label.to_uppercase())
-                .font(theme::mono(8.5))
+                .font(theme::mono(8.0))
                 .color(theme::FAINT),
         );
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -1469,7 +1468,7 @@ fn sort_label(ui: &mut egui::Ui, label: &str, active: bool, ascending: bool) -> 
 fn section_label(ui: &mut egui::Ui, text: &str) {
     ui.label(
         RichText::new(text)
-            .font(theme::mono(8.5))
+            .font(theme::mono(8.0))
             .color(theme::FAINT),
     );
 }
@@ -1508,7 +1507,7 @@ fn color_for(entry: &Entry) -> Color32 {
         fs::Kind::Audio => theme::OK,
         fs::Kind::Archive => theme::WARN,
         fs::Kind::Code => theme::ACCENT,
-        fs::Kind::Pdf => Color32::from_rgb(255, 138, 128),
+        fs::Kind::Pdf => theme::ERROR,
         fs::Kind::Text | fs::Kind::Other => theme::MUTED,
     }
 }

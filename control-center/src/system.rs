@@ -209,6 +209,31 @@ fn collect_os() -> OsInfo {
         .or_else(|| std::env::var("DISPLAY").ok().map(|_| "x11".to_string()))
         .unwrap_or_else(|| "—".to_string());
 
+    // Der Compositor verrät, welche Sitzung tatsächlich läuft: Hyprland setzt
+    // eine eigene Instanznummer, Plasma meldet seinen Sitzungs- und Desktopnamen.
+    let session = if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok() {
+        format!("{session} · Hyprland")
+    } else {
+        match std::env::var("DESKTOP_SESSION").ok().as_deref() {
+            Some(value) if !value.is_empty() && session != "—" => {
+                let name = if value.to_ascii_lowercase().contains("plasma") {
+                    "KDE Plasma".to_string()
+                } else {
+                    let mut chars = value.chars();
+                    match chars.next() {
+                        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                        None => String::new(),
+                    }
+                };
+                format!("{session} · {name}")
+            }
+            _ => session,
+        }
+    };
+
+    // Vorgabe des Systems für die nächste Anmeldung (leer ohne diese Datei).
+    let default_session = read_trim("/etc/playforge/session").unwrap_or_default();
+
     let boot_mode = if Path::new("/sys/firmware/efi").exists() {
         "UEFI".to_string()
     } else if cfg!(target_os = "linux") {
@@ -236,6 +261,7 @@ fn collect_os() -> OsInfo {
             .unwrap_or_else(|| "—".to_string()),
         uptime_secs,
         session,
+        default_session,
         boot_mode,
         secure_boot,
         systemd: run("systemctl", &["--version"])

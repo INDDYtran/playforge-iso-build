@@ -13,8 +13,8 @@ chmod 0755 /usr/local/bin/playforge-* 2>/dev/null || true
 chmod 0755 /usr/local/lib/playforge/*.sh 2>/dev/null || true
 
 # Anmeldung auf die Wayland-Sitzung festlegen. Den Namen liefert
-# /usr/local/lib/playforge/wayland-session, weil Plasma 6.8 die Sitzung plasma
-# nennt und ARCHIVE_DATE-Stände bis 6.7 plasmawayland. Der Aufruf über bash
+# /usr/local/lib/playforge/wayland-session, weil der Dateiname der Sitzung
+# versionsabhängig ist. Der Aufruf über bash
 # macht den Helfer unabhängig vom Ausführungsbit; das Drop-in 15- überschreibt
 # die Sitzung aus 10-, lässt also den ausgelieferten Rückfall intakt.
 setup_live_session() {
@@ -43,7 +43,7 @@ if ! setup_live_session; then
     printf 'Warnung: Anmeldesitzung nicht angepasst – SDDM nutzt die Vorgabe.\n' >&2
 fi
 
-# Systemweite Theme-Komponenten (SDDM, Plasma-Stil) einrichten.
+# Systemweite Theme-Komponenten (SDDM, Schriften) einrichten.
 /usr/local/lib/playforge/apply-theme.sh || true
 
 groups="wheel,video,render,audio,input,storage"

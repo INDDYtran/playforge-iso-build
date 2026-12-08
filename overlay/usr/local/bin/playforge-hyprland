@@ -1,0 +1,207 @@
+#!/usr/bin/env bash
+# Playforge – Hyprland-Sitzung einrichten, einschalten oder abschalten.
+#
+#   playforge-hyprland                 Status anzeigen
+#   sudo playforge-hyprland --install  Hyprland und die passenden Helfer installieren
+#   sudo playforge-hyprland --on       Hyprland als Vorgabe der Anmeldung setzen
+#   sudo playforge-hyprland --off      Hyprland ausschalten, Anmeldung frei lassen
+#   playforge-hyprland --setup-user    Systemvorgaben nach ~/.config übernehmen
+#
+# Die Vorgaben liegen systemweit unter /etc/hypr, /etc/waybar, /etc/mako und
+# /etc/fuzzel. Eigene Dateien im Nutzer haben immer Vorrang; --setup-user
+# kopiert die Systemfassung nur, wo noch nichts Eigenes exists.
+set -Eeuo pipefail
+
+session_file=/etc/playforge/session
+hypr_pkgs=(
+    hyprland
+    hyprpaper
+    hypridle
+    hyprlock
+    hyprpolkitagent
+    xdg-desktop-portal-hyprland
+    waybar
+    mako
+    fuzzel
+    kitty
+    network-manager-applet
+    pavucontrol
+    blueman
+    brightnessctl
+    playerctl
+    grim
+    slurp
+    cliphist
+    wl-clipboard
+    libnotify
+)
+
+info() { printf '  %s\n' "$*"; }
+warn() { printf 'Warnung: %s\n' "$*" >&2; }
+die() { printf 'Fehler: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+    sed -n '2,12p' -- "$0" | sed 's/^# \{0,1\}//'
+}
+
+need_root() {
+    [[ $EUID -eq 0 ]] || die "Diese Aktion braucht Root-Rechte (sudo $0 $*)."
+}
+
+current_preferred() {
+    local name=""
+    if [[ -f "$session_file" ]]; then
+        read -r name <"$session_file" || true
+    fi
+    printf '%s\n' "${name:-hyprland}"
+}
+
+installed_session_names() {
+    local f
+    for f in /usr/share/wayland-sessions/*.desktop; do
+        [[ -f "$f" ]] || continue
+        printf '%s\n' "${f##*/}"
+    done
+}
+
+show_status() {
+    local preferred
+    preferred=$(current_preferred)
+    printf 'Bevorzugte Anmeldung: %s\n' "$preferred"
+    if command -v hyprctl >/dev/null 2>&1; then
+        info "hyprland ist installiert ($(hyprctl version 2>/dev/null | head -1 || echo Version unbekannt))."
+    else
+        info "hyprland ist nicht installiert – Einschalten erst nach --install."
+    fi
+    if [[ -n "${XDG_CURRENT_DESKTOP:-}" ]]; then
+        info "Diese Sitzung: $XDG_CURRENT_DESKTOP (${XDG_SESSION_TYPE:-unbekannt})"
+    fi
+    info "Sitzungsdateien: $(installed_session_names | paste -sd' ' -)"
+    info "Systemvorgaben: /etc/hypr, /etc/waybar, /etc/mako, /etc/fuzzel"
+    if [[ -d "$HOME/.config/hypr" ]]; then
+        info "Eigene Konfiguration vorhanden: $HOME/.config/hypr"
+    else
+        info "Eigene Konfiguration: keine – /etc/hypr gilt."
+    fi
+}
+
+install_packages() {
+    need_root "--install"
+    command -v pacman >/dev/null 2>&1 || die "pacman nicht gefunden."
+    printf 'Hyprland und Helfer installieren …\n'
+    pacman -Sy --needed --noconfirm "${hypr_pkgs[@]}"
+    apply_session hyprland
+    printf 'Fertig. Abmelden und „Hyprland“ wählen – oder einfach neu anmelden.\n'
+}
+
+# Schreibt die bevorzugte Sitzung und trägt sie bei SDDM ein.
+apply_session() {
+    local want="$1"
+    local session_path session_name
+    printf '%s\n' "$want" >"$session_file"
+    chmod 0644 "$session_file"
+
+    session_path=$(bash /usr/local/lib/playforge/wayland-session) ||
+        die "Keine passende Wayland-Sitzung gefunden – Hyprland installiert?"
+    session_name=${session_path##*/}
+    session_name=${session_name%.desktop}
+
+    if [[ -f /etc/sddm.conf.d/10-playforge-live.conf ]]; then
+        # Live-System: Autologin-Drop-in überschreibt die Auslieferungsvorgabe.
+        install -d -m 0755 /etc/sddm.conf.d
+        cat >/etc/sddm.conf.d/15-playforge-session.conf <<EOF
+[Autologin]
+Session=$session_name
+EOF
+        chmod 0644 /etc/sddm.conf.d/15-playforge-session.conf
+        info "Live-Anmeldung: $session_name"
+    else
+        # Installation: SDDM 0.21 merkt die Vorauswahl in state.conf
+        # (sddm-state.conf(5)) – gleiches Schema wie configure-target.sh.
+        local user="${SUDO_USER:-$(id -un)}"
+        install -d -m 0750 /var/lib/sddm
+        cat >/var/lib/sddm/state.conf <<EOF
+[Last]
+Session=$session_path
+User=$user
+EOF
+        chmod 0600 /var/lib/sddm/state.conf
+        if id -u sddm >/dev/null 2>&1; then
+            chown sddm:sddm /var/lib/sddm /var/lib/sddm/state.conf 2>/dev/null || true
+        fi
+        info "Anmeldesitzung: $session_path"
+    fi
+    printf 'Beim nächsten Anmelden wirksam.\n'
+}
+
+switch_session() {
+    local want="$1"
+    need_root "--on|--off"
+    if [[ "$want" == "hyprland" && ! -f /usr/share/wayland-sessions/hyprland.desktop ]]; then
+        die "Hyprland ist nicht installiert – zuerst: sudo $0 --install"
+    fi
+    # "other": keine Sitzung bevorzugen, SDDM nimmt seine eigene Auswahl.
+    if [[ "$want" == "other" ]]; then
+        rm -f "$session_file"
+        rm -f /etc/sddm.conf.d/15-playforge-session.conf /var/lib/sddm/state.conf
+        info "Keine bevorzugte Sitzung mehr gesetzt."
+        printf 'SDDM bietet beim nächsten Anmelden alle vorhandenen Sitzungen an.\n'
+        return 0
+    fi
+    apply_session "$want"
+}
+
+setup_user() {
+    local cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+    local copied=0
+
+    copy_if_missing() {
+        local src="$1" dest="$2"
+        if [[ ! -e "$dest" ]]; then
+            install -d -m 0755 "$(dirname "$dest")"
+            cp -a -- "$src" "$dest"
+            copied=$((copied + 1))
+            info "$(basename -- "$dest") übernommen"
+        fi
+    }
+
+    copy_if_missing /etc/hypr "$cfg/hypr"
+    copy_if_missing /etc/waybar "$cfg/waybar"
+    copy_if_missing /etc/mako "$cfg/mako"
+    copy_if_missing /etc/fuzzel "$cfg/fuzzel"
+    if [[ -f /etc/skel/.config/kitty/kitty.conf ]]; then
+        copy_if_missing /etc/skel/.config/kitty "$cfg/kitty"
+    fi
+
+    if (( copied )); then
+        printf 'Systemvorgaben nach %s übernommen (%s).\n' "$cfg" "$copied"
+        printf 'Diese Kopien gehören jetzt dir – playforge-hyprland ändert sie nicht mehr.\n'
+    else
+        printf 'Es ist überall schon eine eigene Fassung vorhanden – nichts zu tun.\n'
+    fi
+}
+
+case "${1:-}" in
+    "" | status)
+        show_status
+        ;;
+    --install)
+        install_packages
+        ;;
+    --on)
+        switch_session hyprland
+        ;;
+    --off)
+        switch_session other
+        ;;
+    --setup-user)
+        setup_user
+        ;;
+    -h | --help)
+        usage
+        ;;
+    *)
+        usage
+        exit 2
+        ;;
+esac

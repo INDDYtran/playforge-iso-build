@@ -159,7 +159,7 @@ pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
             "Overlay-Profil für FPS, Frametimes und Temperaturen. Die Konfiguration \
              landet im Benutzerprofil und in /etc/skel für neue Konten.",
         );
-        ui.add_space(11.0);
+        ui.add_space(12.0);
 
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
@@ -186,7 +186,7 @@ pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
             });
         });
 
-        ui.add_space(11.0);
+        ui.add_space(12.0);
         ui::code_block(
             ui,
             "mangohud-preview",
@@ -240,7 +240,7 @@ pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
             "Diesen Befehl in Steam unter „Eigenschaften → Startoptionen“ eintragen. \
              %command% wird von Steam ersetzt.",
         );
-        ui.add_space(11.0);
+        ui.add_space(12.0);
 
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(16.0, 8.0);

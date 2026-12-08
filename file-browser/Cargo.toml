@@ -8,7 +8,7 @@ license = "GPL-2.0-or-later"
 
 [dependencies]
 # Wie im Control Center: `glow` statt `wgpu`, Wayland und X11 gleichzeitig,
-# damit die App auf Plasma (Wayland) und unter Xorg läuft.
+# damit die App unter Hyprland und in einer Xorg-Sitzung läuft.
 eframe = { version = "0.31", default-features = false, features = [
     "accesskit",
     "default_fonts",

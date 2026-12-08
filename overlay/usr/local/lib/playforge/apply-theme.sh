@@ -6,60 +6,6 @@ set -Eeuo pipefail
 info() { printf '  %s\n' "$*"; }
 warn() { printf 'Warnung: %s\n' "$*" >&2; }
 
-setup_plasma_style() {
-    local custom=/usr/share/plasma/desktoptheme/Playforge
-    local base=""
-
-    for candidate in \
-        /usr/share/plasma/desktoptheme/breeze-dark \
-        /usr/share/plasma/desktoptheme/breeze \
-        /usr/share/plasma/desktoptheme/default; do
-        if [[ -d "$candidate" ]]; then
-            base="$candidate"
-            break
-        fi
-    done
-
-    if [[ -z "$base" ]]; then
-        warn "Kein Plasma-Desktop-Theme gefunden – Plasma nutzt den Standardstil."
-        return 0
-    fi
-
-    rm -rf "$custom"
-    cp -a "$base" "$custom"
-    rm -f "$custom/metadata.desktop"
-    cat >"$custom/metadata.json" <<'EOF'
-{
-  "KPlugin": {
-    "Authors": [
-      {
-        "Name": "Playforge"
-      }
-    ],
-    "Description": "Playforge Plasma-Stil im ASCII-Brutalismus auf Basis von Breeze Dark.",
-    "Description[de]": "Playforge Plasma-Stil im ASCII-Brutalismus auf Basis von Breeze Dark.",
-    "Description[en]": "Playforge plasma style in ASCII brutalism, based on Breeze Dark.",
-    "EnabledByDefault": true,
-    "Id": "Playforge",
-    "License": "GPL-2.0-or-later",
-    "Name": "Playforge",
-    "Name[de]": "Playforge",
-    "Name[en]": "Playforge",
-    "Version": "1.0",
-    "Website": "https://github.com/INDDYtran/playforge-iso-build"
-  },
-  "X-Plasma-API": "5.0"
-}
-EOF
-    if [[ -f /usr/share/color-schemes/Playforge.colors ]]; then
-        cp -f /usr/share/color-schemes/Playforge.colors "$custom/colors"
-    fi
-
-    install -d -m 0755 /etc/xdg
-    printf '[Theme]\nname=Playforge\n' >/etc/xdg/plasmarc
-    info "Plasma-Stil Playforge eingerichtet (Basis: $(basename "$base"))."
-}
-
 setup_sddm_theme() {
     local base=/usr/share/sddm/themes/breeze
     local theme=/usr/share/sddm/themes/playforge
@@ -82,7 +28,7 @@ showlogo=shown
 showClock=true
 logo=$logo
 type=image
-color=#000000
+color=#120f24
 fontSize=10
 background=$wallpaper
 needsFullUserModel=false
@@ -96,5 +42,14 @@ EOF
     info "SDDM-Theme eingerichtet."
 }
 
-setup_plasma_style
+setup_fonts() {
+    # Geist liegt als Overlay-Datei bei, also nach den Paket-Hooks: den Cache
+    # einmal aufbauen, sonst suchen Programme die Schrift beim ersten Start.
+    if command -v fc-cache >/dev/null 2>&1 && [[ -d /usr/share/fonts/Geist ]]; then
+        fc-cache -f >/dev/null 2>&1 || warn "Schriftcache nicht aktualisiert."
+        info "Schriften (Geist, Geist Mono) im Cache."
+    fi
+}
+
+setup_fonts
 setup_sddm_theme

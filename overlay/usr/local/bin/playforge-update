@@ -44,9 +44,13 @@ allowed_prefixes=(
     "etc/plymouth/"
     "usr/share/plasma/look-and-feel/org.playforge.desktop/"
     "usr/share/wallpapers/Playforge/"
+    "usr/share/fonts/Geist/"
     # Systemkonfiguration, die Playforge selbst mitbringt
     "etc/environment.d/"
+    "etc/fuzzel/"
     "etc/gamemode.ini"
+    "etc/hypr/"
+    "etc/mako/"
     "etc/modules-load.d/"
     "etc/security/limits.d/"
     "etc/skel/.config/"
@@ -54,6 +58,7 @@ allowed_prefixes=(
     "etc/systemd/system/playforge-"
     "etc/systemd/zram-generator.conf"
     "etc/udev/rules.d/"
+    "etc/waybar/"
     "etc/xdg/"
     # Btrfs-Snapshot-Hook für pacman
     "usr/share/libalpm/hooks/"

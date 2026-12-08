@@ -135,7 +135,7 @@ pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
 
                         if service.state == ServiceState::Failed {
                             ui.add_space(4.0);
-                            ui::mono_label(ui, "NEUSTART EMPFOHLEN", theme::ERROR, 8.5);
+                            ui::mono_label(ui, "NEUSTART EMPFOHLEN", theme::ERROR, 8.0);
                         }
                     }
                 });

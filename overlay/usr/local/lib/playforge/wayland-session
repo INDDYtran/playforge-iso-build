@@ -1,13 +1,30 @@
 #!/usr/bin/env bash
-# Gibt den Pfad der vorhandenen Plasma-Wayland-Sitzung aus.
+# Gibt den Pfad der vorhandenen Wayland-Sitzung aus.
 #
-# Plasma 6.8 ist Wayland-only und nennt die Sitzung plasma; ARCHIVE_DATE-Stände
-# bis 6.7 nennen sie plasmawayland. Ein fester Name wäre also je nach
-# Paketstand falsch. Aufruf mit optionalem Wurzelverzeichnis für Tests.
+# Playforge hat eine Sitzung: Hyprland. Die Vorgabe steht in
+# /etc/playforge/session und laesst sich mit `playforge-hyprland --on|--off`
+# umstellen. Fehlt hyprland.desktop, wird der erste andere Eintrag aus
+# /usr/share/wayland-sessions genommen - so bleibt SDDM auch mit einer
+# selbst nachinstallierten Sitzung (z. B. Plasma) anmeldbar.
+#
+# Aufruf mit optionalem Wurzelverzeichnis fuer Tests.
 root="${1:-}"
+prefer_file="$root/etc/playforge/session"
+prefer="${PLAYFORGE_SESSION_PREFER:-}"
 
-for candidate in "$root/usr/share/wayland-sessions/plasma.desktop" \
-    "$root/usr/share/wayland-sessions/plasmawayland.desktop"; do
+if [[ -z "$prefer" && -f "$prefer_file" ]]; then
+    read -r prefer <"$prefer_file" || prefer=""
+fi
+prefer="${prefer:-hyprland}"
+
+hyprland_file="$root/usr/share/wayland-sessions/hyprland.desktop"
+
+if [[ "$prefer" == "hyprland" && -f "$hyprland_file" ]]; then
+    printf '%s\n' "$hyprland_file"
+    exit 0
+fi
+
+for candidate in "$root"/usr/share/wayland-sessions/*.desktop; do
     if [[ -f "$candidate" ]]; then
         printf '%s\n' "$candidate"
         exit 0

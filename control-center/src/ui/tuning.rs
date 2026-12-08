@@ -149,7 +149,7 @@ fn memory_card(cc: &mut ControlCenter, ui: &mut egui::Ui) {
                 .show_value(true),
         );
 
-        ui.add_space(7.0);
+        ui.add_space(8.0);
         ui::kicker(ui, "vm.vfs_cache_pressure");
         ui.add_space(2.0);
         ui.add(
@@ -158,7 +158,7 @@ fn memory_card(cc: &mut ControlCenter, ui: &mut egui::Ui) {
                 .show_value(true),
         );
 
-        ui.add_space(7.0);
+        ui.add_space(8.0);
         ui::kicker(ui, "fs.inotify.max_user_watches");
         ui.add_space(2.0);
         ui.add(
@@ -212,20 +212,20 @@ fn io_card(cc: &mut ControlCenter, ui: &mut egui::Ui, snap: &Snapshot) {
             ui,
             "Der Scheduler wird per udev-Regel dauerhaft gesetzt und sofort angewendet.",
         );
-        ui.add_space(11.0);
+        ui.add_space(12.0);
 
         if snap.tuning.io_devices.is_empty() {
-            ui::mono_label(ui, "KEINE DATENTRÄGER GEFUNDEN", theme::FAINT, 9.5);
+            ui::mono_label(ui, "KEINE DATENTRÄGER GEFUNDEN", theme::FAINT, 9.0);
             return;
         }
 
         for device in &snap.tuning.io_devices {
             ui.horizontal(|ui| {
-                ui::mono_label(ui, &device.name, theme::TEXT, 10.5);
+                ui::mono_label(ui, &device.name, theme::TEXT, 10.0);
                 ui::badge(ui, &device.scheduler, theme::ACCENT);
             });
             ui::mono_label(ui, &device.supported.join(" · "), theme::FAINT, 9.0);
-            ui.add_space(5.0);
+            ui.add_space(6.0);
         }
 
         let mut options: Vec<String> = Vec::new();
@@ -238,11 +238,11 @@ fn io_card(cc: &mut ControlCenter, ui: &mut egui::Ui, snap: &Snapshot) {
         }
         options.sort();
 
-        ui.add_space(7.0);
+        ui.add_space(8.0);
         ui::hairline(ui);
-        ui.add_space(11.0);
+        ui.add_space(12.0);
         ui::kicker(ui, "Scheduler");
-        ui.add_space(5.0);
+        ui.add_space(6.0);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = egui::Vec2::new(6.0, 6.0);
             for scheduler in &options {
@@ -285,7 +285,7 @@ fn graphics_card(cc: &mut ControlCenter, ui: &mut egui::Ui) {
         ui.checkbox(
             &mut cc.tune.mesa_glthread,
             RichText::new("MESA_GLTHREAD")
-                .font(theme::mono(10.5))
+                .font(theme::mono(10.0))
                 .color(theme::TEXT),
         );
         ui::mono_label(ui, "MESA-AUFRUFE IN EIGENEN THREADS", theme::FAINT, 9.0);
@@ -294,7 +294,7 @@ fn graphics_card(cc: &mut ControlCenter, ui: &mut egui::Ui) {
         ui.checkbox(
             &mut cc.tune.radv_gpl,
             RichText::new("RADV_PERFTEST=gpl")
-                .font(theme::mono(10.5))
+                .font(theme::mono(10.0))
                 .color(theme::TEXT),
         );
         ui::mono_label(ui, "AMD: GRAFIK-PIPELINE STATT COMPUTE", theme::FAINT, 9.0);

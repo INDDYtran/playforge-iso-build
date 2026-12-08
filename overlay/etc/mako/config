@@ -1,0 +1,40 @@
+# Playforge – mako-Benachrichtigungen im Design «Yozakura»
+#
+# Systemweite Vorgabe. Eigene Fassung: ~/.config/mako/config
+
+[general]
+max-history=50
+sort=update
+default-timeout=7000
+ignore-timeout=1
+width=340
+height=120
+margin=12
+padding=14
+border-size=1
+border-radius=14
+gap=8
+font=Geist 10
+icons=enable
+max-icon-size=42
+background-color=#221b3cf2
+text-color=#fff6ee
+border-color=#f2a6b87a
+progress-color=#f2a6b8
+
+[urgency=low]
+border-color=#3a325a
+default-timeout=4000
+text-color=#c6c0dc
+
+[urgency=normal]
+border-color=#f2a6b87a
+
+[urgency=critical]
+border-color=#ec828c
+background-color=#221b3cf5
+text-color=#ffceda
+default-timeout=0
+
+[group-format=summary]
+border-color=#f6d696aa

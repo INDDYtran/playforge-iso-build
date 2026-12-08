@@ -2,12 +2,12 @@
 pkgname=playforge-theme
 pkgver=${PLAYFORGE_PKGVER:?PLAYFORGE_PKGVER fehlt}
 pkgrel=1
-pkgdesc="Playforge-Theme für KDE Plasma, Plymouth, SDDM und Bootmenü"
+pkgdesc="Playforge-Theme für Hyprland, Plymouth, SDDM und Bootmenü"
 arch=('any')
 url="https://github.com/INDDYtran/playforge-iso-build"
 license=('custom')
 depends=()
-optdepends=('plasma-desktop: KDE-Theme und Wallpaper'
+optdepends=('plasma-desktop: KDE-Look-and-Feel und Farbschema'
             'plymouth: Boot-Splash'
             'sddm: Anmeldebildschirm')
 backup=(

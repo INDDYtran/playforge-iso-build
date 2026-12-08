@@ -73,6 +73,51 @@ pub fn show(cc: &mut ControlCenter, ui: &mut egui::Ui) {
 
     ui.add_space(ui::GAP);
     maintenance(cc, ui, facts.as_ref());
+
+    ui.add_space(ui::GAP);
+    session(cc, ui, &snap);
+}
+
+/// Sitzung: Hyprland ist die einzige mitgelieferte Sitzung.
+fn session(cc: &mut ControlCenter, ui: &mut egui::Ui, snap: &Snapshot) {
+    let running = snap.os.session.clone();
+    let preferred = snap.os.default_session.clone();
+
+    ui::panel_titled(ui, "Sitzung", "hyprland · sddm", |ui| {
+        ui::kv(ui, "Läuft gerade", &running);
+        ui::kv(
+            ui,
+            "Anmeldung",
+            if preferred == "hyprland" { "Hyprland" } else { "freie Auswahl" },
+        );
+        ui.add_space(10.0);
+        ui::grid(ui, &[1.0], |ui, column| {
+            if column != 0 {
+                return;
+            }
+            let active = preferred == "hyprland";
+            let response = ui::action_tile(
+                ui,
+                if active { Icon::Check } else { Icon::Monitor },
+                "Hyprland",
+                "Kachel-Compositor, kurz und schnell",
+                if active { theme::OK } else { theme::ACCENT },
+            );
+            if response.clicked() && cc.helper_available && !active {
+                cc.apply_helper(
+                    vec!["session".to_string(), "hyprland".to_string()],
+                    "Hyprland",
+                );
+            }
+        });
+        ui.add_space(10.0);
+        ui::mono_label(
+            ui,
+            "DIE ÄNDERUNG WIRKT BEIM NÄCHSTEN START – ABMELDEN UND NEU ANMELDEN REICHT NICHT",
+            theme::FAINT,
+            8.5,
+        );
+    });
 }
 
 fn upgrade(cc: &mut ControlCenter, ui: &mut egui::Ui, snap: &Snapshot) {
@@ -121,7 +166,7 @@ fn upgrade(cc: &mut ControlCenter, ui: &mut egui::Ui, snap: &Snapshot) {
             });
             if pending {
                 ui.spinner();
-                ui::mono_label(ui, "LÄUFT …", theme::ACCENT, 9.5);
+                ui::mono_label(ui, "LÄUFT …", theme::ACCENT, 9.0);
             } else if let Some(result) = &done {
                 ui::badge(
                     ui,
@@ -132,7 +177,7 @@ fn upgrade(cc: &mut ControlCenter, ui: &mut egui::Ui, snap: &Snapshot) {
         });
 
         if !log.is_empty() {
-            ui.add_space(11.0);
+            ui.add_space(12.0);
             ui::code_block(ui, "arch-upgrade-log", "ausgabe", &log, 220.0);
         }
     });
@@ -190,7 +235,7 @@ fn kernels(cc: &mut ControlCenter, ui: &mut egui::Ui, facts: Option<&Facts>) {
                             cc.helper_available,
                             egui::Button::new(
                                 RichText::new("INSTALLIEREN")
-                                    .font(theme::mono(9.5))
+                                    .font(theme::mono(9.0))
                                     .color(theme::TEXT),
                             )
                             .fill(theme::RAISED)
